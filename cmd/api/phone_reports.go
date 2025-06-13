@@ -1,0 +1,218 @@
+package main
+
+import (
+	"errors"
+	"net/http"
+
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+)
+
+type CreatePhoneReportPayload struct {
+	AnnoyanceLevel int16  `json:"annoyance_level" validate:"gte=0,lte=4"`
+	SuggestName    string `json:"suggest_name" validate:"required,max=50"`
+	ReportType     string `json:"report_type" validate:"required,oneof=spam scam unknown"`
+	Description    string `json:"description,max=1000"`
+}
+
+// CreatePhoneReport godoc
+//
+//	@Summary		Create a phone report
+//	@Description	Submit a phone number report
+//	@Tags			phoneReports
+//	@Accept			json
+//	@Produce		json
+//	@Param			phoneNumberId	path		string						true	"Phone Number ID (UUID)"
+//	@Param			payload			body		CreatePhoneReportPayload	true	"Phone report payload"
+//	@Success		201				{object}	store.PhoneReport
+//	@Failure		400				{object}	error
+//	@Failure		401				{object}	error
+//	@Failure		500				{object}	error
+//	@Security		UserIDHeader
+//	@Router			/phoneNumbers/{phoneNumberId}/phoneReports [post]
+func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.Request) {
+	idParam := chi.URLParam(r, "phoneNumberId")
+	phoneNumberID, err := uuid.Parse(idParam)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	var payload CreatePhoneReportPayload
+	if err := readJSON(w, r, &payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	if err := Validate.Struct(payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	userId := getUserIdFromContext(r)
+
+	report := &store.PhoneReport{
+		ID:             uuid.New(),
+		PhoneNumberID:  phoneNumberID,
+		AnnoyanceLevel: payload.AnnoyanceLevel,
+		SuggestName:    payload.SuggestName,
+		ReportType:     payload.ReportType,
+		Description:    payload.Description,
+		ReporterUserID: userId,
+	}
+
+	ctx := r.Context()
+
+	if err := app.store.PhoneReports.Create(ctx, report); err != nil {
+		switch {
+		case errors.Is(err, store.ErrDuplicateReport):
+			app.badRequestResponse(w, r, err)
+		default:
+			app.internalServerError(w, r, err)
+		}
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusCreated, report); err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+}
+
+// GetPhoneReports godoc
+//
+//	@Summary		Fetch phone reports
+//	@Description	Fetches all reports for a given phone number ID
+//	@Tags			phoneReports
+//	@Accept			json
+//	@Produce		json
+//	@Param			phoneNumberId	path		string	true	"Phone Number ID (UUID)"
+//	@Param			page			query		int		false	"Page"
+//	@Param			pageSize		query		int		false	"PageSize"
+//	@Success		200				{array}		store.PhoneReport
+//	@Failure		404				{object}	error
+//	@Failure		500				{object}	error
+//	@Router			/phoneNumbers/{phoneNumberId}/phoneReports [get]
+func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Request) {
+	idParam := chi.URLParam(r, "phoneNumberId")
+	phoneNumberID, err := uuid.Parse(idParam)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	pg := store.PaginatedQuery{
+		PageSize: 20,
+		Page:     1,
+	}
+
+	pg, err = pg.Parse(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	if err := Validate.Struct(pg); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	ctx := r.Context()
+
+	reports, metadata, err := app.store.PhoneReports.GetByPhoneNumberID(ctx, phoneNumberID, pg)
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponseWithMetadata(w, http.StatusOK, reports, metadata); err != nil {
+		app.internalServerError(w, r, err)
+	}
+}
+
+// GetSuggestNameStatistics godoc
+//
+//	@Summary		Get suggested name statistics
+//	@Description	Returns a count of suggested names for a given phone number ID
+//	@Tags			phoneReports
+//	@Accept			json
+//	@Produce		json
+//	@Param			phoneNumberId	path		string	true	"Phone Number ID (UUID)"
+//	@Param			page			query		int		false	"Page"
+//	@Param			pageSize		query		int		false	"PageSize"
+//	@Success		200				{array}		store.SuggestNameStat
+//	@Failure		404				{object}	error
+//	@Failure		500				{object}	error
+//	@Router			/phoneNumbers/{phoneNumberId}/suggestNameStatistics [get]
+func (app *application) getSuggestNameStatisticsHandler(w http.ResponseWriter, r *http.Request) {
+	idParam := chi.URLParam(r, "phoneNumberId")
+	phoneNumberID, err := uuid.Parse(idParam)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	pg := store.PaginatedQuery{
+		PageSize: 20,
+		Page:     1,
+	}
+
+	pg, err = pg.Parse(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	if err := Validate.Struct(pg); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	ctx := r.Context()
+
+	suggestNames, metadata, err := app.store.PhoneReports.GetSuggestNameStatistics(ctx, phoneNumberID, pg)
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponseWithMetadata(w, http.StatusOK, suggestNames, metadata); err != nil {
+		app.internalServerError(w, r, err)
+	}
+}
+
+// GetPhoneReportCount godoc
+//
+//	@Summary		Get report count
+//	@Description	Returns the total number of reports for a given phone number ID
+//	@Tags			phoneReports
+//	@Accept			json
+//	@Produce		json
+//	@Param			phoneNumberId	path		string	true	"Phone Number ID (UUID)"
+//	@Success		200				{object}	int
+//	@Failure		404				{object}	error
+//	@Failure		500				{object}	error
+//	@Router			/phoneNumbers/{phoneNumberId}/phoneReports/count [get]
+func (app *application) getPhoneReportsCountHandler(w http.ResponseWriter, r *http.Request) {
+	idParam := chi.URLParam(r, "phoneNumberId")
+	phoneNumberID, err := uuid.Parse(idParam)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	ctx := r.Context()
+
+	reportsCount, err := app.store.PhoneReports.GetCountByPhoneNumberID(ctx, phoneNumberID)
+
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, reportsCount); err != nil {
+		app.internalServerError(w, r, err)
+	}
+}

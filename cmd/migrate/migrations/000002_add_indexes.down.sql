@@ -1,0 +1,2 @@
+DROP INDEX IF EXISTS idx_phone_reports_number_suggest_name;
+DROP INDEX IF EXISTS idx_phone_reports_number_created_at;

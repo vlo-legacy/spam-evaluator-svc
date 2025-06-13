@@ -1,0 +1,211 @@
+basePath: /v1
+definitions:
+  main.CreatePhoneReportPayload:
+    properties:
+      annoyance_level:
+        maximum: 4
+        minimum: 0
+        type: integer
+      description:
+        type: string
+      report_type:
+        enum:
+        - spam
+        - scam
+        - unknown
+        type: string
+      suggest_name:
+        maxLength: 50
+        type: string
+    required:
+    - report_type
+    - suggest_name
+    type: object
+  store.PhoneReport:
+    properties:
+      annoyance_level:
+        type: integer
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      phone_number_id:
+        type: string
+      report_type:
+        type: string
+      reporter_user_id:
+        type: string
+      suggest_name:
+        type: string
+    type: object
+  store.SuggestNameStat:
+    properties:
+      count:
+        type: integer
+      suggest_name:
+        type: string
+    type: object
+info:
+  contact: {}
+  title: API Documentation
+paths:
+  /health:
+    get:
+      description: Healthcheck endpoint
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: ok
+          schema:
+            type: string
+      summary: Healthcheck
+      tags:
+      - ops
+  /phoneNumbers/{phoneNumberId}/phoneReports:
+    get:
+      consumes:
+      - application/json
+      description: Fetches all reports for a given phone number ID
+      parameters:
+      - description: Phone Number ID (UUID)
+        in: path
+        name: phoneNumberId
+        required: true
+        type: string
+      - description: Page
+        in: query
+        name: page
+        type: integer
+      - description: PageSize
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/store.PhoneReport'
+            type: array
+        "404":
+          description: Not Found
+          schema: {}
+        "500":
+          description: Internal Server Error
+          schema: {}
+      summary: Fetch phone reports
+      tags:
+      - phoneReports
+    post:
+      consumes:
+      - application/json
+      description: Submit a phone number report
+      parameters:
+      - description: Phone Number ID (UUID)
+        in: path
+        name: phoneNumberId
+        required: true
+        type: string
+      - description: Phone report payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.CreatePhoneReportPayload'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/store.PhoneReport'
+        "400":
+          description: Bad Request
+          schema: {}
+        "401":
+          description: Unauthorized
+          schema: {}
+        "500":
+          description: Internal Server Error
+          schema: {}
+      security:
+      - UserIDHeader: []
+      summary: Create a phone report
+      tags:
+      - phoneReports
+  /phoneNumbers/{phoneNumberId}/phoneReports/count:
+    get:
+      consumes:
+      - application/json
+      description: Returns the total number of reports for a given phone number ID
+      parameters:
+      - description: Phone Number ID (UUID)
+        in: path
+        name: phoneNumberId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: integer
+        "404":
+          description: Not Found
+          schema: {}
+        "500":
+          description: Internal Server Error
+          schema: {}
+      summary: Get report count
+      tags:
+      - phoneReports
+  /phoneNumbers/{phoneNumberId}/suggestNameStatistics:
+    get:
+      consumes:
+      - application/json
+      description: Returns a count of suggested names for a given phone number ID
+      parameters:
+      - description: Phone Number ID (UUID)
+        in: path
+        name: phoneNumberId
+        required: true
+        type: string
+      - description: Page
+        in: query
+        name: page
+        type: integer
+      - description: PageSize
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/store.SuggestNameStat'
+            type: array
+        "404":
+          description: Not Found
+          schema: {}
+        "500":
+          description: Internal Server Error
+          schema: {}
+      summary: Get suggested name statistics
+      tags:
+      - phoneReports
+securityDefinitions:
+  UserIDHeader:
+    description: User ID passed via custom header
+    in: header
+    name: X-User-Id
+    type: apiKey
+swagger: "2.0"

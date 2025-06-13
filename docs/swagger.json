@@ -1,0 +1,315 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "title": "API Documentation",
+        "contact": {}
+    },
+    "basePath": "/v1",
+    "paths": {
+        "/health": {
+            "get": {
+                "description": "Healthcheck endpoint",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ops"
+                ],
+                "summary": "Healthcheck",
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/phoneNumbers/{phoneNumberId}/phoneReports": {
+            "get": {
+                "description": "Fetches all reports for a given phone number ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "phoneReports"
+                ],
+                "summary": "Fetch phone reports",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number ID (UUID)",
+                        "name": "phoneNumberId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PageSize",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/store.PhoneReport"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {}
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {}
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Submit a phone number report",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "phoneReports"
+                ],
+                "summary": "Create a phone report",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number ID (UUID)",
+                        "name": "phoneNumberId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Phone report payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.CreatePhoneReportPayload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneReport"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {}
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {}
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {}
+                    }
+                }
+            }
+        },
+        "/phoneNumbers/{phoneNumberId}/phoneReports/count": {
+            "get": {
+                "description": "Returns the total number of reports for a given phone number ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "phoneReports"
+                ],
+                "summary": "Get report count",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number ID (UUID)",
+                        "name": "phoneNumberId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {}
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {}
+                    }
+                }
+            }
+        },
+        "/phoneNumbers/{phoneNumberId}/suggestNameStatistics": {
+            "get": {
+                "description": "Returns a count of suggested names for a given phone number ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "phoneReports"
+                ],
+                "summary": "Get suggested name statistics",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number ID (UUID)",
+                        "name": "phoneNumberId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PageSize",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/store.SuggestNameStat"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {}
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {}
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "main.CreatePhoneReportPayload": {
+            "type": "object",
+            "required": [
+                "report_type",
+                "suggest_name"
+            ],
+            "properties": {
+                "annoyance_level": {
+                    "type": "integer",
+                    "maximum": 4,
+                    "minimum": 0
+                },
+                "description": {
+                    "type": "string"
+                },
+                "report_type": {
+                    "type": "string",
+                    "enum": [
+                        "spam",
+                        "scam",
+                        "unknown"
+                    ]
+                },
+                "suggest_name": {
+                    "type": "string",
+                    "maxLength": 50
+                }
+            }
+        },
+        "store.PhoneReport": {
+            "type": "object",
+            "properties": {
+                "annoyance_level": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "phone_number_id": {
+                    "type": "string"
+                },
+                "report_type": {
+                    "type": "string"
+                },
+                "reporter_user_id": {
+                    "type": "string"
+                },
+                "suggest_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "store.SuggestNameStat": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "suggest_name": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "UserIDHeader": {
+            "description": "User ID passed via custom header",
+            "type": "apiKey",
+            "name": "X-User-Id",
+            "in": "header"
+        }
+    }
+}

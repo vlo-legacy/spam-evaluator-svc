@@ -1,0 +1,103 @@
+package main
+
+import (
+	"log"
+	"os"
+
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/db"
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/env"
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
+
+	"github.com/golang-migrate/migrate/v4"
+	"go.uber.org/zap"
+
+	_ "github.com/golang-migrate/migrate/v4/database/postgres"
+	_ "github.com/golang-migrate/migrate/v4/source/file"
+)
+
+//	@title		API Documentation
+//	@BasePath	/v1
+
+// @securityDefinitions.apikey	UserIDHeader
+// @in							header
+// @name						X-User-Id
+// @description				User ID passed via custom header
+func main() {
+	args := os.Args
+	cmd := "serve"
+	if len(args) > 1 {
+		cmd = args[1]
+	}
+
+	switch cmd {
+	case "serve":
+		startApp()
+	case "migrate":
+		runMigrations()
+	default:
+		log.Fatalf("Unknown command: %s", cmd)
+	}
+}
+
+func startApp() {
+	cfg := config{
+		port: env.GetInt("PORT", 4000),
+		db: dbConfig{
+			dsn:          env.GetString("DB_DSN", ""),
+			maxOpenConns: env.GetInt("DB_MAX_OPEN_CONNS", 30),
+			maxIdleConns: env.GetInt("DB_MAX_IDLE_CONNS", 30),
+			maxIdleTime:  env.GetString("DB_MAX_IDLE_TIME", "15m"),
+		},
+		env:     env.GetString("ENV", "development"),
+		version: env.GetString("SERVICE_VERSION", "1.0.0"),
+	}
+
+	logger := zap.Must(zap.NewProduction()).Sugar()
+	defer logger.Sync()
+
+	db, err := db.New(
+		cfg.db.dsn,
+		cfg.db.maxOpenConns,
+		cfg.db.maxIdleConns,
+		cfg.db.maxIdleTime,
+	)
+	if err != nil {
+		logger.Fatal(err)
+	}
+	defer db.Close()
+	logger.Info("database connection pool established")
+
+	store := store.NewStorage(db)
+
+	app := &application{
+		config: cfg,
+		store:  store,
+		logger: logger,
+	}
+
+	mux := app.mount()
+	logger.Fatal(app.run(mux))
+}
+
+func runMigrations() {
+	logger := zap.Must(zap.NewProduction()).Sugar()
+	defer logger.Sync()
+
+	dbAddr := env.GetString("DB_DSN", "")
+	if dbAddr == "" {
+		logger.Fatal("DB_DSN environment variable is required for migrations")
+	}
+
+	logger.Infof("running migrations on: %s", dbAddr)
+
+	m, err := migrate.New("file://cmd/migrate/migrations", dbAddr)
+	if err != nil {
+		logger.Fatal("failed to init migrate:", err)
+	}
+
+	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+		logger.Fatal("migration failed:", err)
+	}
+
+	logger.Info("migrations applied successfully")
+}
