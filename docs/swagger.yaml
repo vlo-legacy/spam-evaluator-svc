@@ -6,6 +6,7 @@ definitions:
         minimum: 0
         type: integer
       description:
+        maxLength: 1000
         type: string
       report_type:
         enum:
@@ -63,7 +64,7 @@ paths:
       summary: Healthcheck
       tags:
       - ops
-  /v1/phoneNumbers/{phoneNumberId}/phoneReports:
+  /v1/phone-numbers/{phoneNumberId}/phone-reports:
     get:
       consumes:
       - application/json
@@ -137,7 +138,7 @@ paths:
       summary: Create a phone report
       tags:
       - phoneReports
-  /v1/phoneNumbers/{phoneNumberId}/phoneReports/count:
+  /v1/phone-numbers/{phoneNumberId}/phone-reports/count:
     get:
       consumes:
       - application/json
@@ -164,7 +165,7 @@ paths:
       summary: Get report count
       tags:
       - phoneReports
-  /v1/phoneNumbers/{phoneNumberId}/suggestNameStatistics:
+  /v1/phone-numbers/{phoneNumberId}/suggest-name-statistics:
     get:
       consumes:
       - application/json

@@ -35,7 +35,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/phoneNumbers/{phoneNumberId}/phoneReports": {
+        "/v1/phone-numbers/{phoneNumberId}/phone-reports": {
             "get": {
                 "description": "Fetches all reports for a given phone number ID",
                 "consumes": [
@@ -146,7 +146,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/phoneNumbers/{phoneNumberId}/phoneReports/count": {
+        "/v1/phone-numbers/{phoneNumberId}/phone-reports/count": {
             "get": {
                 "description": "Returns the total number of reports for a given phone number ID",
                 "consumes": [
@@ -186,7 +186,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/phoneNumbers/{phoneNumberId}/suggestNameStatistics": {
+        "/v1/phone-numbers/{phoneNumberId}/suggest-name-statistics": {
             "get": {
                 "description": "Returns a count of suggested names for a given phone number ID",
                 "consumes": [
@@ -256,7 +256,8 @@ const docTemplate = `{
                     "minimum": 0
                 },
                 "description": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 1000
                 },
                 "report_type": {
                     "type": "string",

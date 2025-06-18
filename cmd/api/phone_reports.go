@@ -31,7 +31,7 @@ type CreatePhoneReportPayload struct {
 //	@Failure		401				{object}	error
 //	@Failure		500				{object}	error
 //	@Security		UserIDHeader
-//	@Router			/v1/phoneNumbers/{phoneNumberId}/phoneReports [post]
+//	@Router			/v1/phone-numbers/{phoneNumberId}/phone-reports [post]
 func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "phoneNumberId")
 	phoneNumberID, err := uuid.Parse(idParam)
@@ -94,7 +94,7 @@ func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.
 //	@Success		200				{array}		store.PhoneReport
 //	@Failure		404				{object}	error
 //	@Failure		500				{object}	error
-//	@Router			/v1/phoneNumbers/{phoneNumberId}/phoneReports [get]
+//	@Router			/v1/phone-numbers/{phoneNumberId}/phone-reports [get]
 func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "phoneNumberId")
 	phoneNumberID, err := uuid.Parse(idParam)
@@ -145,7 +145,7 @@ func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Re
 //	@Success		200				{array}		store.SuggestNameStat
 //	@Failure		404				{object}	error
 //	@Failure		500				{object}	error
-//	@Router			/v1/phoneNumbers/{phoneNumberId}/suggestNameStatistics [get]
+//	@Router			/v1/phone-numbers/{phoneNumberId}/suggest-name-statistics [get]
 func (app *application) getSuggestNameStatisticsHandler(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "phoneNumberId")
 	phoneNumberID, err := uuid.Parse(idParam)
@@ -194,7 +194,7 @@ func (app *application) getSuggestNameStatisticsHandler(w http.ResponseWriter, r
 //	@Success		200				{object}	int
 //	@Failure		404				{object}	error
 //	@Failure		500				{object}	error
-//	@Router			/v1/phoneNumbers/{phoneNumberId}/phoneReports/count [get]
+//	@Router			/v1/phone-numbers/{phoneNumberId}/phone-reports/count [get]
 func (app *application) getPhoneReportsCountHandler(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "phoneNumberId")
 	phoneNumberID, err := uuid.Parse(idParam)
