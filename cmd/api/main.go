@@ -15,13 +15,12 @@ import (
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 )
 
-//	@title		API Documentation
-//	@BasePath	/v1
+//	@title	API Documentation
 
-// @securityDefinitions.apikey	UserIDHeader
-// @in							header
-// @name						X-User-Id
-// @description				User ID passed via custom header
+//	@securityDefinitions.apikey	UserIDHeader
+//	@in							header
+//	@name						X-User-Id
+//	@description				User ID passed via custom header
 func main() {
 	args := os.Args
 	cmd := "serve"

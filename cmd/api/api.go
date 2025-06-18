@@ -67,13 +67,12 @@ func (app *application) mount() http.Handler {
 	// processing should be stopped.
 	r.Use(middleware.Timeout(60 * time.Second))
 
+	docsURL := fmt.Sprintf("%s/swagger/doc.json", app.config.getAddr())
+	r.Get("/swagger/*", httpSwagger.Handler(httpSwagger.URL(docsURL)))
+
+	r.Get("/health", app.healthCheckHandler)
+
 	r.Route("/v1", func(r chi.Router) {
-		// Operations
-		r.Get("/health", app.healthCheckHandler)
-
-		docsURL := fmt.Sprintf("%s/swagger/doc.json", app.config.getAddr())
-		r.Get("/swagger/*", httpSwagger.Handler(httpSwagger.URL(docsURL)))
-
 		r.Route("/phoneNumbers", func(r chi.Router) {
 			r.Route("/{phoneNumberId}", func(r chi.Router) {
 				r.Get("/phoneReports", app.getPhoneReportsHandler)
@@ -92,7 +91,6 @@ func (app *application) mount() http.Handler {
 func (app *application) run(mux http.Handler) error {
 	// Docs
 	docs.SwaggerInfo.Version = app.config.version
-	docs.SwaggerInfo.BasePath = "/v1"
 
 	srv := &http.Server{
 		Addr:         app.config.getAddr(),

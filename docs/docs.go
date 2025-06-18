@@ -35,7 +35,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/phoneNumbers/{phoneNumberId}/phoneReports": {
+        "/v1/phoneNumbers/{phoneNumberId}/phoneReports": {
             "get": {
                 "description": "Fetches all reports for a given phone number ID",
                 "consumes": [
@@ -146,7 +146,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/phoneNumbers/{phoneNumberId}/phoneReports/count": {
+        "/v1/phoneNumbers/{phoneNumberId}/phoneReports/count": {
             "get": {
                 "description": "Returns the total number of reports for a given phone number ID",
                 "consumes": [
@@ -186,7 +186,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/phoneNumbers/{phoneNumberId}/suggestNameStatistics": {
+        "/v1/phoneNumbers/{phoneNumberId}/suggestNameStatistics": {
             "get": {
                 "description": "Returns a count of suggested names for a given phone number ID",
                 "consumes": [
@@ -327,7 +327,7 @@ const docTemplate = `{
 var SwaggerInfo = &swag.Spec{
 	Version:          "",
 	Host:             "",
-	BasePath:         "/v1",
+	BasePath:         "",
 	Schemes:          []string{},
 	Title:            "API Documentation",
 	Description:      "",

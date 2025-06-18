@@ -1,4 +1,3 @@
-basePath: /v1
 definitions:
   main.CreatePhoneReportPayload:
     properties:
@@ -64,7 +63,7 @@ paths:
       summary: Healthcheck
       tags:
       - ops
-  /phoneNumbers/{phoneNumberId}/phoneReports:
+  /v1/phoneNumbers/{phoneNumberId}/phoneReports:
     get:
       consumes:
       - application/json
@@ -138,7 +137,7 @@ paths:
       summary: Create a phone report
       tags:
       - phoneReports
-  /phoneNumbers/{phoneNumberId}/phoneReports/count:
+  /v1/phoneNumbers/{phoneNumberId}/phoneReports/count:
     get:
       consumes:
       - application/json
@@ -165,7 +164,7 @@ paths:
       summary: Get report count
       tags:
       - phoneReports
-  /phoneNumbers/{phoneNumberId}/suggestNameStatistics:
+  /v1/phoneNumbers/{phoneNumberId}/suggestNameStatistics:
     get:
       consumes:
       - application/json
