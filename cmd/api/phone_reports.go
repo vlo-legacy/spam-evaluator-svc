@@ -14,7 +14,7 @@ type CreatePhoneReportPayload struct {
 	AnnoyanceLevel int16  `json:"annoyance_level" validate:"gte=0,lte=4"`
 	SuggestName    string `json:"suggest_name" validate:"required,max=50"`
 	ReportType     string `json:"report_type" validate:"required,oneof=spam scam unknown"`
-	Description    string `json:"description,max=1000"`
+	Description    string `json:"description" validate:"max=1000"`
 }
 
 // CreatePhoneReport godoc
