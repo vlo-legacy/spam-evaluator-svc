@@ -318,7 +318,7 @@ const docTemplate = `{
         "UserIDHeader": {
             "description": "User ID passed via custom header",
             "type": "apiKey",
-            "name": "X-User-Id",
+            "name": "X-Identity-Id",
             "in": "header"
         }
     }

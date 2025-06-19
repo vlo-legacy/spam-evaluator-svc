@@ -206,6 +206,6 @@ securityDefinitions:
   UserIDHeader:
     description: User ID passed via custom header
     in: header
-    name: X-User-Id
+    name: X-Identity-Id
     type: apiKey
 swagger: "2.0"
