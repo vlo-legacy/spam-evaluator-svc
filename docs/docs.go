@@ -250,10 +250,14 @@ const docTemplate = `{
                 "suggest_name"
             ],
             "properties": {
-                "annoyance_level": {
-                    "type": "integer",
-                    "maximum": 4,
-                    "minimum": 0
+                "annoyance_code": {
+                    "type": "string",
+                    "enum": [
+                        "not_desired",
+                        "tired",
+                        "annoying",
+                        "extremely_upset"
+                    ]
                 },
                 "description": {
                     "type": "string",
@@ -276,9 +280,6 @@ const docTemplate = `{
         "store.PhoneReport": {
             "type": "object",
             "properties": {
-                "annoyance_level": {
-                    "type": "integer"
-                },
                 "created_at": {
                     "type": "string"
                 },

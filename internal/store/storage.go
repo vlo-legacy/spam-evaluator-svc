@@ -25,12 +25,16 @@ type Storage struct {
 		GetSuggestNameStatistics(ctx context.Context, phoneNumberID uuid.UUID, pg PaginatedQuery) ([]SuggestNameStat, Metadata, error)
 		GetCountByPhoneNumberID(ctx context.Context, phoneNumberID uuid.UUID) (int, error)
 	}
+	AnnoyanceLevels interface {
+		GetIDByCode(ctx context.Context, code string) (uuid.UUID, error)
+	}
 }
 
 func NewStorage(db *sql.DB) Storage {
 	return Storage{
-		Users:        &UserStore{db},
-		PhoneReports: &PhoneReportStore{db},
+		Users:           &UserStore{db},
+		PhoneReports:    &PhoneReportStore{db},
+		AnnoyanceLevels: &AnnoyanceLevelStore{db},
 	}
 }
 

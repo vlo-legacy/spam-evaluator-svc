@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -15,15 +16,18 @@ var (
 )
 
 type PhoneReport struct {
-	ID             uuid.UUID `json:"id"`
-	PhoneNumberID  uuid.UUID `json:"phone_number_id"`
-	AnnoyanceLevel int16     `json:"annoyance_level"`
-	SuggestName    string    `json:"suggest_name"`
-	ReportType     string    `json:"report_type"`
-	Description    string    `json:"description"`
-	ReporterUserID uuid.UUID `json:"reporter_user_id"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"-"`
+	ID               uuid.UUID  `json:"id"`
+	PhoneNumberID    uuid.UUID  `json:"phone_number_id"`
+	AnnoyanceLevelID *uuid.UUID `json:"-"`
+	SuggestName      string     `json:"suggest_name"`
+	ReportType       string     `json:"report_type"`
+	Description      string     `json:"description"`
+	ReporterUserID   uuid.UUID  `json:"reporter_user_id"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"-"`
+
+	AnnoyanceCode     *string `json:"annoyance_code,omitempty"`
+	AnnoyanceSeverity *int    `json:"annoyance_severity,omitempty"`
 }
 
 type PhoneReportStore struct {
@@ -35,7 +39,7 @@ func (s *PhoneReportStore) Create(ctx context.Context, report *PhoneReport) erro
 		INSERT INTO phone_reports (
 			id,
 			phone_number_id,
-			annoyance_level,
+			annoyance_level_id,
 			suggest_name,
 			report_type,
 			description,
@@ -54,7 +58,7 @@ func (s *PhoneReportStore) Create(ctx context.Context, report *PhoneReport) erro
 		query,
 		report.ID,
 		report.PhoneNumberID,
-		report.AnnoyanceLevel,
+		report.AnnoyanceLevelID,
 		report.SuggestName,
 		report.ReportType,
 		report.Description,
@@ -77,12 +81,14 @@ func (s *PhoneReportStore) Create(ctx context.Context, report *PhoneReport) erro
 }
 
 func (s *PhoneReportStore) GetByPhoneNumberID(ctx context.Context, phoneNumberID uuid.UUID, pg PaginatedQuery) ([]PhoneReport, Metadata, error) {
-	query := `
+	const query = `
         SELECT
 			count(*) OVER(),
             pr.id,
             pr.phone_number_id,
-            pr.annoyance_level,
+            pr.annoyance_level_id,
+            al.code,
+            al.severity,
             pr.suggest_name,
             pr.report_type,
             pr.description,
@@ -90,9 +96,10 @@ func (s *PhoneReportStore) GetByPhoneNumberID(ctx context.Context, phoneNumberID
             pr.created_at,
             pr.updated_at
         FROM phone_reports pr
+        LEFT JOIN annoyance_levels al ON pr.annoyance_level_id = al.id
         WHERE pr.phone_number_id = $1
         ORDER BY pr.created_at DESC
-		LIMIT $2 OFFSET $3
+        LIMIT $2 OFFSET $3
     `
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
@@ -100,19 +107,22 @@ func (s *PhoneReportStore) GetByPhoneNumberID(ctx context.Context, phoneNumberID
 
 	rows, err := s.db.QueryContext(ctx, query, phoneNumberID, pg.limit(), pg.offset())
 	if err != nil {
-		return nil, Metadata{}, err
+		return nil, Metadata{}, fmt.Errorf("query phone reports: %w", err)
 	}
 	defer rows.Close()
 
-	totalRecords := 0
+	var totalRecords int
 	reports := []PhoneReport{}
+
 	for rows.Next() {
 		var r PhoneReport
 		if err := rows.Scan(
 			&totalRecords,
 			&r.ID,
 			&r.PhoneNumberID,
-			&r.AnnoyanceLevel,
+			&r.AnnoyanceLevelID,
+			&r.AnnoyanceCode,
+			&r.AnnoyanceSeverity,
 			&r.SuggestName,
 			&r.ReportType,
 			&r.Description,
@@ -120,16 +130,16 @@ func (s *PhoneReportStore) GetByPhoneNumberID(ctx context.Context, phoneNumberID
 			&r.CreatedAt,
 			&r.UpdatedAt,
 		); err != nil {
-			return nil, Metadata{}, err
+			return nil, Metadata{}, fmt.Errorf("scan phone report: %w", err)
 		}
 		reports = append(reports, r)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, Metadata{}, err
+		return nil, Metadata{}, fmt.Errorf("rows error: %w", err)
 	}
-	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 
+	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 	return reports, metadata, nil
 }
 

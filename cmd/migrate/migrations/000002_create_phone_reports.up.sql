@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS phone_reports (
   id UUID PRIMARY KEY,
   phone_number_id UUID NOT NULL,
-  annoyance_level SMALLINT,
+  annoyance_level_id UUID REFERENCES annoyance_levels(id),
   suggest_name TEXT NOT NULL,
   report_type TEXT NOT NULL,
   description TEXT,

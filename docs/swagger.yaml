@@ -1,10 +1,13 @@
 definitions:
   main.CreatePhoneReportPayload:
     properties:
-      annoyance_level:
-        maximum: 4
-        minimum: 0
-        type: integer
+      annoyance_code:
+        enum:
+        - not_desired
+        - tired
+        - annoying
+        - extremely_upset
+        type: string
       description:
         maxLength: 1000
         type: string
@@ -23,8 +26,6 @@ definitions:
     type: object
   store.PhoneReport:
     properties:
-      annoyance_level:
-        type: integer
       created_at:
         type: string
       description:

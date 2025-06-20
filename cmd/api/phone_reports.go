@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
@@ -11,10 +12,10 @@ import (
 )
 
 type CreatePhoneReportPayload struct {
-	AnnoyanceLevel int16  `json:"annoyance_level" validate:"gte=0,lte=4"`
-	SuggestName    string `json:"suggest_name" validate:"required,max=50"`
-	ReportType     string `json:"report_type" validate:"required,oneof=spam scam unknown"`
-	Description    string `json:"description" validate:"max=1000"`
+	AnnoyanceCode string `json:"annoyance_code" validate:"omitempty,oneof=not_desired tired annoying extremely_upset"`
+	SuggestName   string `json:"suggest_name" validate:"required,max=50"`
+	ReportType    string `json:"report_type" validate:"required,oneof=spam scam unknown"`
+	Description   string `json:"description" validate:"max=1000"`
 }
 
 // CreatePhoneReport godoc
@@ -51,19 +52,33 @@ func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.
 		return
 	}
 
-	userId := getUserIdFromContext(r)
+	ctx := r.Context()
+	var annoyanceLevelID *uuid.UUID
 
-	report := &store.PhoneReport{
-		ID:             uuid.New(),
-		PhoneNumberID:  phoneNumberID,
-		AnnoyanceLevel: payload.AnnoyanceLevel,
-		SuggestName:    payload.SuggestName,
-		ReportType:     payload.ReportType,
-		Description:    payload.Description,
-		ReporterUserID: userId,
+	if payload.AnnoyanceCode != "" {
+		id, err := app.store.AnnoyanceLevels.GetIDByCode(ctx, payload.AnnoyanceCode)
+		if err != nil {
+			if errors.Is(err, store.ErrNotFound) {
+				app.badRequestResponse(w, r, fmt.Errorf("invalid annoyance_code"))
+			} else {
+				app.internalServerError(w, r, err)
+			}
+			return
+		}
+		annoyanceLevelID = &id
 	}
 
-	ctx := r.Context()
+	userID := getUserIdFromContext(r)
+
+	report := &store.PhoneReport{
+		ID:               uuid.New(),
+		PhoneNumberID:    phoneNumberID,
+		AnnoyanceLevelID: annoyanceLevelID,
+		SuggestName:      payload.SuggestName,
+		ReportType:       payload.ReportType,
+		Description:      payload.Description,
+		ReporterUserID:   userID,
+	}
 
 	if err := app.store.PhoneReports.Create(ctx, report); err != nil {
 		switch {

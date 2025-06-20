@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS annoyance_levels;
