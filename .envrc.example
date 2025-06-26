@@ -1,3 +1,4 @@
 export ENV=development
 export PORT=4000
 export DB_DSN=
+export KAFKA_BROKERS=localhost:9092

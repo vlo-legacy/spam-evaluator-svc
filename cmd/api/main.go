@@ -3,12 +3,14 @@ package main
 import (
 	"log"
 	"os"
+	"strings"
 
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/db"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/env"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 
 	"github.com/golang-migrate/migrate/v4"
+	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
@@ -49,6 +51,9 @@ func startApp() {
 		},
 		env:     env.GetString("ENV", "development"),
 		version: env.GetString("SERVICE_VERSION", "1.0.0"),
+		kafkaCfg: kafkaConfig{
+			brokers: strings.Split(env.GetString("KAFKA_BROKERS", "localhost:9092"), ","),
+		},
 	}
 
 	logger := zap.Must(zap.NewProduction()).Sugar()
@@ -68,10 +73,17 @@ func startApp() {
 
 	store := store.NewStorage(db)
 
+	kafkaWriter := &kafka.Writer{
+		Addr:         kafka.TCP(cfg.kafkaCfg.brokers...),
+		RequiredAcks: kafka.RequireAll,
+	}
+	defer kafkaWriter.Close()
+
 	app := &application{
-		config: cfg,
-		store:  store,
-		logger: logger,
+		config:      cfg,
+		store:       store,
+		logger:      logger,
+		kafkaWriter: kafkaWriter,
 	}
 
 	mux := app.mount()

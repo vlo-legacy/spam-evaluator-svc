@@ -18,23 +18,26 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
 type application struct {
-	config config
-	store  store.Storage
-	logger *zap.SugaredLogger
-	wg     sync.WaitGroup
+	config      config
+	store       store.Storage
+	logger      *zap.SugaredLogger
+	wg          sync.WaitGroup
+	kafkaWriter *kafka.Writer
 }
 
 type config struct {
-	port    int
-	db      dbConfig
-	env     string
-	version string
+	port     int
+	db       dbConfig
+	env      string
+	version  string
+	kafkaCfg kafkaConfig
 }
 
 type dbConfig struct {
@@ -42,6 +45,10 @@ type dbConfig struct {
 	maxOpenConns int
 	maxIdleConns int
 	maxIdleTime  string
+}
+
+type kafkaConfig struct {
+	brokers []string
 }
 
 func (cf *config) getAddr() string {
