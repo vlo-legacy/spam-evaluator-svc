@@ -75,7 +75,11 @@ func startApp() {
 	}
 
 	mux := app.mount()
-	logger.Fatal(app.run(mux))
+
+	if err := app.run(mux); err != nil {
+		logger.Fatalw("server exited with error", "error", err)
+	}
+
 }
 
 func runMigrations() {

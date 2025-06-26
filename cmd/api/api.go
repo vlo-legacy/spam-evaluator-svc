@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -26,6 +27,7 @@ type application struct {
 	config config
 	store  store.Storage
 	logger *zap.SugaredLogger
+	wg     sync.WaitGroup
 }
 
 type config struct {
@@ -92,6 +94,9 @@ func (app *application) run(mux http.Handler) error {
 	// Docs
 	docs.SwaggerInfo.Version = app.config.version
 
+	_, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	srv := &http.Server{
 		Addr:         app.config.getAddr(),
 		Handler:      mux,
@@ -102,19 +107,8 @@ func (app *application) run(mux http.Handler) error {
 
 	shutdown := make(chan error)
 
-	go func() {
-		quit := make(chan os.Signal, 1)
-
-		signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-		s := <-quit
-
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-
-		app.logger.Infow("signal caught", "signal", s.String())
-
-		shutdown <- srv.Shutdown(ctx)
-	}()
+	// Handle shutdown signal
+	go app.handleShutdown(srv, cancel, shutdown)
 
 	app.logger.Infow("server has started", "addr", app.config.getAddr(), "env", app.config.env)
 
@@ -131,4 +125,31 @@ func (app *application) run(mux http.Handler) error {
 	app.logger.Infow("server has stopped", "addr", app.config.getAddr(), "env", app.config.env)
 
 	return nil
+}
+
+func (app *application) handleShutdown(srv *http.Server, cancel context.CancelFunc, done chan<- error) {
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	s := <-quit
+
+	app.logger.Infow("signal caught", "signal", s.String())
+
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer shutdownCancel()
+
+	// Stop HTTP server
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		done <- err
+		return
+	}
+
+	// Cancel background workers
+	cancel()
+
+	app.logger.Infow("completing background tasks", "addr", app.config.getAddr(), "env", app.config.env)
+
+	// Blocking until the background goroutines have finished.
+	app.wg.Wait()
+
+	done <- nil
 }
