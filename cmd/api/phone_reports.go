@@ -7,7 +7,6 @@ import (
 
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
 
@@ -25,17 +24,16 @@ type CreatePhoneReportPayload struct {
 //	@Tags			phoneReports
 //	@Accept			json
 //	@Produce		json
-//	@Param			phoneNumberId	path		string						true	"Phone Number ID (UUID)"
-//	@Param			payload			body		CreatePhoneReportPayload	true	"Phone report payload"
-//	@Success		201				{object}	store.PhoneReport
-//	@Failure		400				{object}	error
-//	@Failure		401				{object}	error
-//	@Failure		500				{object}	error
+//	@Param			phone	path		string						true	"Phone Number"
+//	@Param			payload	body		CreatePhoneReportPayload	true	"Phone report payload"
+//	@Success		201		{object}	store.PhoneReport
+//	@Failure		400		{object}	error
+//	@Failure		401		{object}	error
+//	@Failure		500		{object}	error
 //	@Security		UserIDHeader
-//	@Router			/v1/phone-numbers/{phoneNumberId}/phone-reports [post]
+//	@Router			/v1/phone-numbers/{phone}/phone-reports [post]
 func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.Request) {
-	idParam := chi.URLParam(r, "phoneNumberId")
-	phoneNumberID, err := uuid.Parse(idParam)
+	phone, err := app.getNormalizedPhoneFromPath(r)
 	if err != nil {
 		app.badRequestResponse(w, r, err)
 		return
@@ -72,7 +70,7 @@ func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.
 
 	report := &store.PhoneReport{
 		ID:               uuid.New(),
-		PhoneNumberID:    phoneNumberID,
+		Phone:            phone,
 		AnnoyanceLevelID: annoyanceLevelID,
 		SuggestName:      payload.SuggestName,
 		ReportType:       payload.ReportType,
@@ -99,20 +97,19 @@ func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.
 // GetPhoneReports godoc
 //
 //	@Summary		Fetch phone reports
-//	@Description	Fetches all reports for a given phone number ID
+//	@Description	Fetches all reports for a given phone number
 //	@Tags			phoneReports
 //	@Accept			json
 //	@Produce		json
-//	@Param			phoneNumberId	path		string	true	"Phone Number ID (UUID)"
-//	@Param			page			query		int		false	"Page"
-//	@Param			pageSize		query		int		false	"PageSize"
-//	@Success		200				{array}		store.PhoneReport
-//	@Failure		404				{object}	error
-//	@Failure		500				{object}	error
-//	@Router			/v1/phone-numbers/{phoneNumberId}/phone-reports [get]
+//	@Param			phone		path		string	true	"Phone Number"
+//	@Param			page		query		int		false	"Page"
+//	@Param			pageSize	query		int		false	"PageSize"
+//	@Success		200			{array}		store.PhoneReport
+//	@Failure		404			{object}	error
+//	@Failure		500			{object}	error
+//	@Router			/v1/phone-numbers/{phone}/phone-reports [get]
 func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Request) {
-	idParam := chi.URLParam(r, "phoneNumberId")
-	phoneNumberID, err := uuid.Parse(idParam)
+	phone, err := app.getNormalizedPhoneFromPath(r)
 	if err != nil {
 		app.badRequestResponse(w, r, err)
 		return
@@ -136,7 +133,7 @@ func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Re
 
 	ctx := r.Context()
 
-	reports, metadata, err := app.store.PhoneReports.GetByPhoneNumberID(ctx, phoneNumberID, pg)
+	reports, metadata, err := app.store.PhoneReports.GetByPhoneNumber(ctx, phone, pg)
 	if err != nil {
 		app.internalServerError(w, r, err)
 		return
@@ -150,20 +147,19 @@ func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Re
 // GetSuggestNameStatistics godoc
 //
 //	@Summary		Get suggested name statistics
-//	@Description	Returns a count of suggested names for a given phone number ID
+//	@Description	Returns a count of suggested names for a given phone number
 //	@Tags			phoneReports
 //	@Accept			json
 //	@Produce		json
-//	@Param			phoneNumberId	path		string	true	"Phone Number ID (UUID)"
-//	@Param			page			query		int		false	"Page"
-//	@Param			pageSize		query		int		false	"PageSize"
-//	@Success		200				{array}		store.SuggestNameStat
-//	@Failure		404				{object}	error
-//	@Failure		500				{object}	error
-//	@Router			/v1/phone-numbers/{phoneNumberId}/suggest-name-statistics [get]
+//	@Param			phone		path		string	true	"Phone Number"
+//	@Param			page		query		int		false	"Page"
+//	@Param			pageSize	query		int		false	"PageSize"
+//	@Success		200			{array}		store.SuggestNameStat
+//	@Failure		404			{object}	error
+//	@Failure		500			{object}	error
+//	@Router			/v1/phone-numbers/{phone}/suggest-name-statistics [get]
 func (app *application) getSuggestNameStatisticsHandler(w http.ResponseWriter, r *http.Request) {
-	idParam := chi.URLParam(r, "phoneNumberId")
-	phoneNumberID, err := uuid.Parse(idParam)
+	phone, err := app.getNormalizedPhoneFromPath(r)
 	if err != nil {
 		app.badRequestResponse(w, r, err)
 		return
@@ -187,13 +183,13 @@ func (app *application) getSuggestNameStatisticsHandler(w http.ResponseWriter, r
 
 	ctx := r.Context()
 
-	suggestNames, metadata, err := app.store.PhoneReports.GetSuggestNameStatistics(ctx, phoneNumberID, pg)
+	stats, metadata, err := app.store.PhoneReports.GetSuggestNameStatistics(ctx, phone, pg)
 	if err != nil {
 		app.internalServerError(w, r, err)
 		return
 	}
 
-	if err := app.jsonResponseWithMetadata(w, http.StatusOK, suggestNames, metadata); err != nil {
+	if err := app.jsonResponseWithMetadata(w, http.StatusOK, stats, metadata); err != nil {
 		app.internalServerError(w, r, err)
 	}
 }
@@ -201,18 +197,17 @@ func (app *application) getSuggestNameStatisticsHandler(w http.ResponseWriter, r
 // GetPhoneReportCount godoc
 //
 //	@Summary		Get report count
-//	@Description	Returns the total number of reports for a given phone number ID
+//	@Description	Returns the total number of reports for a given phone number
 //	@Tags			phoneReports
 //	@Accept			json
 //	@Produce		json
-//	@Param			phoneNumberId	path		string	true	"Phone Number ID (UUID)"
-//	@Success		200				{object}	int
-//	@Failure		404				{object}	error
-//	@Failure		500				{object}	error
-//	@Router			/v1/phone-numbers/{phoneNumberId}/phone-reports/count [get]
+//	@Param			phone	path		string	true	"Phone Number"
+//	@Success		200		{object}	int
+//	@Failure		404		{object}	error
+//	@Failure		500		{object}	error
+//	@Router			/v1/phone-numbers/{phone}/phone-reports/count [get]
 func (app *application) getPhoneReportsCountHandler(w http.ResponseWriter, r *http.Request) {
-	idParam := chi.URLParam(r, "phoneNumberId")
-	phoneNumberID, err := uuid.Parse(idParam)
+	phone, err := app.getNormalizedPhoneFromPath(r)
 	if err != nil {
 		app.badRequestResponse(w, r, err)
 		return
@@ -220,14 +215,13 @@ func (app *application) getPhoneReportsCountHandler(w http.ResponseWriter, r *ht
 
 	ctx := r.Context()
 
-	reportsCount, err := app.store.PhoneReports.GetCountByPhoneNumberID(ctx, phoneNumberID)
-
+	count, err := app.store.PhoneReports.GetCountByPhoneNumber(ctx, phone)
 	if err != nil {
 		app.internalServerError(w, r, err)
 		return
 	}
 
-	if err := app.jsonResponse(w, http.StatusOK, reportsCount); err != nil {
+	if err := app.jsonResponse(w, http.StatusOK, count); err != nil {
 		app.internalServerError(w, r, err)
 	}
 }

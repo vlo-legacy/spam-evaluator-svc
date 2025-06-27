@@ -83,7 +83,7 @@ func (app *application) mount() http.Handler {
 
 	r.Route("/v1", func(r chi.Router) {
 		r.Route("/phone-numbers", func(r chi.Router) {
-			r.Route("/{phoneNumberId}", func(r chi.Router) {
+			r.Route("/{phone}", func(r chi.Router) {
 				r.Get("/phone-reports", app.getPhoneReportsHandler)
 				r.Get("/phone-reports/count", app.getPhoneReportsCountHandler)
 				r.Get("/suggest-name-statistics", app.getSuggestNameStatisticsHandler)

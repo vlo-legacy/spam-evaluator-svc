@@ -26,13 +26,17 @@ definitions:
     type: object
   store.PhoneReport:
     properties:
+      annoyance_code:
+        type: string
+      annoyance_severity:
+        type: integer
       created_at:
         type: string
       description:
         type: string
       id:
         type: string
-      phone_number_id:
+      phone:
         type: string
       report_type:
         type: string
@@ -65,15 +69,15 @@ paths:
       summary: Healthcheck
       tags:
       - ops
-  /v1/phone-numbers/{phoneNumberId}/phone-reports:
+  /v1/phone-numbers/{phone}/phone-reports:
     get:
       consumes:
       - application/json
-      description: Fetches all reports for a given phone number ID
+      description: Fetches all reports for a given phone number
       parameters:
-      - description: Phone Number ID (UUID)
+      - description: Phone Number
         in: path
-        name: phoneNumberId
+        name: phone
         required: true
         type: string
       - description: Page
@@ -107,9 +111,9 @@ paths:
       - application/json
       description: Submit a phone number report
       parameters:
-      - description: Phone Number ID (UUID)
+      - description: Phone Number
         in: path
-        name: phoneNumberId
+        name: phone
         required: true
         type: string
       - description: Phone report payload
@@ -139,15 +143,15 @@ paths:
       summary: Create a phone report
       tags:
       - phoneReports
-  /v1/phone-numbers/{phoneNumberId}/phone-reports/count:
+  /v1/phone-numbers/{phone}/phone-reports/count:
     get:
       consumes:
       - application/json
-      description: Returns the total number of reports for a given phone number ID
+      description: Returns the total number of reports for a given phone number
       parameters:
-      - description: Phone Number ID (UUID)
+      - description: Phone Number
         in: path
-        name: phoneNumberId
+        name: phone
         required: true
         type: string
       produces:
@@ -166,15 +170,15 @@ paths:
       summary: Get report count
       tags:
       - phoneReports
-  /v1/phone-numbers/{phoneNumberId}/suggest-name-statistics:
+  /v1/phone-numbers/{phone}/suggest-name-statistics:
     get:
       consumes:
       - application/json
-      description: Returns a count of suggested names for a given phone number ID
+      description: Returns a count of suggested names for a given phone number
       parameters:
-      - description: Phone Number ID (UUID)
+      - description: Phone Number
         in: path
-        name: phoneNumberId
+        name: phone
         required: true
         type: string
       - description: Page

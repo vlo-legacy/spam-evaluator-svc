@@ -17,7 +17,7 @@ var (
 
 type PhoneReport struct {
 	ID               uuid.UUID  `json:"id"`
-	PhoneNumberID    uuid.UUID  `json:"phone_number_id"`
+	Phone            string     `json:"phone"`
 	AnnoyanceLevelID *uuid.UUID `json:"-"`
 	SuggestName      string     `json:"suggest_name"`
 	ReportType       string     `json:"report_type"`
@@ -38,7 +38,7 @@ func (s *PhoneReportStore) Create(ctx context.Context, report *PhoneReport) erro
 	query := `
 		INSERT INTO phone_reports (
 			id,
-			phone_number_id,
+			phone,
 			annoyance_level_id,
 			suggest_name,
 			report_type,
@@ -57,7 +57,7 @@ func (s *PhoneReportStore) Create(ctx context.Context, report *PhoneReport) erro
 		ctx,
 		query,
 		report.ID,
-		report.PhoneNumberID,
+		report.Phone,
 		report.AnnoyanceLevelID,
 		report.SuggestName,
 		report.ReportType,
@@ -80,12 +80,12 @@ func (s *PhoneReportStore) Create(ctx context.Context, report *PhoneReport) erro
 	return err
 }
 
-func (s *PhoneReportStore) GetByPhoneNumberID(ctx context.Context, phoneNumberID uuid.UUID, pg PaginatedQuery) ([]PhoneReport, Metadata, error) {
+func (s *PhoneReportStore) GetByPhoneNumber(ctx context.Context, phone string, pg PaginatedQuery) ([]PhoneReport, Metadata, error) {
 	const query = `
         SELECT
 			count(*) OVER(),
             pr.id,
-            pr.phone_number_id,
+            pr.phone,
             pr.annoyance_level_id,
             al.code,
             al.severity,
@@ -97,7 +97,7 @@ func (s *PhoneReportStore) GetByPhoneNumberID(ctx context.Context, phoneNumberID
             pr.updated_at
         FROM phone_reports pr
         LEFT JOIN annoyance_levels al ON pr.annoyance_level_id = al.id
-        WHERE pr.phone_number_id = $1
+        WHERE pr.phone = $1
         ORDER BY pr.created_at DESC
         LIMIT $2 OFFSET $3
     `
@@ -105,7 +105,7 @@ func (s *PhoneReportStore) GetByPhoneNumberID(ctx context.Context, phoneNumberID
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	rows, err := s.db.QueryContext(ctx, query, phoneNumberID, pg.limit(), pg.offset())
+	rows, err := s.db.QueryContext(ctx, query, phone, pg.limit(), pg.offset())
 	if err != nil {
 		return nil, Metadata{}, fmt.Errorf("query phone reports: %w", err)
 	}
@@ -119,7 +119,7 @@ func (s *PhoneReportStore) GetByPhoneNumberID(ctx context.Context, phoneNumberID
 		if err := rows.Scan(
 			&totalRecords,
 			&r.ID,
-			&r.PhoneNumberID,
+			&r.Phone,
 			&r.AnnoyanceLevelID,
 			&r.AnnoyanceCode,
 			&r.AnnoyanceSeverity,
@@ -148,11 +148,11 @@ type SuggestNameStat struct {
 	Count       int    `json:"count"`
 }
 
-func (s *PhoneReportStore) GetSuggestNameStatistics(ctx context.Context, phoneNumberID uuid.UUID, pg PaginatedQuery) ([]SuggestNameStat, Metadata, error) {
-	query := `
-		SELECT count(*) OVER(), suggest_name, COUNT(*) 
+func (s *PhoneReportStore) GetSuggestNameStatistics(ctx context.Context, phone string, pg PaginatedQuery) ([]SuggestNameStat, Metadata, error) {
+	const query = `
+		SELECT count(*) OVER(), suggest_name, COUNT(*)
 		FROM phone_reports
-		WHERE phone_number_id = $1
+		WHERE phone = $1
 		GROUP BY suggest_name
 		ORDER BY COUNT(*) DESC
 		LIMIT $2 OFFSET $3
@@ -161,44 +161,45 @@ func (s *PhoneReportStore) GetSuggestNameStatistics(ctx context.Context, phoneNu
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	rows, err := s.db.QueryContext(ctx, query, phoneNumberID, pg.limit(), pg.offset())
+	rows, err := s.db.QueryContext(ctx, query, phone, pg.limit(), pg.offset())
 	if err != nil {
-		return nil, Metadata{}, err
+		return nil, Metadata{}, fmt.Errorf("query suggest name stats: %w", err)
 	}
 	defer rows.Close()
 
 	totalRecords := 0
 	stats := []SuggestNameStat{}
+
 	for rows.Next() {
 		var stat SuggestNameStat
 		if err := rows.Scan(&totalRecords, &stat.SuggestName, &stat.Count); err != nil {
-			return nil, Metadata{}, err
+			return nil, Metadata{}, fmt.Errorf("scan suggest name stat: %w", err)
 		}
 		stats = append(stats, stat)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, Metadata{}, err
+		return nil, Metadata{}, fmt.Errorf("rows error: %w", err)
 	}
-	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 
+	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 	return stats, metadata, nil
 }
 
-func (s *PhoneReportStore) GetCountByPhoneNumberID(ctx context.Context, phoneNumberID uuid.UUID) (int, error) {
-	query := `
+func (s *PhoneReportStore) GetCountByPhoneNumber(ctx context.Context, phone string) (int, error) {
+	const query = `
         SELECT COUNT(*)
         FROM phone_reports
-        WHERE phone_number_id = $1
+        WHERE phone = $1
     `
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
 	var count int
-	err := s.db.QueryRowContext(ctx, query, phoneNumberID).Scan(&count)
+	err := s.db.QueryRowContext(ctx, query, phone).Scan(&count)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("count phone reports: %w", err)
 	}
 
 	return count, nil

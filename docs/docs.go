@@ -35,9 +35,9 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/phone-numbers/{phoneNumberId}/phone-reports": {
+        "/v1/phone-numbers/{phone}/phone-reports": {
             "get": {
-                "description": "Fetches all reports for a given phone number ID",
+                "description": "Fetches all reports for a given phone number",
                 "consumes": [
                     "application/json"
                 ],
@@ -51,8 +51,8 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Phone Number ID (UUID)",
-                        "name": "phoneNumberId",
+                        "description": "Phone Number",
+                        "name": "phone",
                         "in": "path",
                         "required": true
                     },
@@ -109,8 +109,8 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Phone Number ID (UUID)",
-                        "name": "phoneNumberId",
+                        "description": "Phone Number",
+                        "name": "phone",
                         "in": "path",
                         "required": true
                     },
@@ -146,9 +146,9 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/phone-numbers/{phoneNumberId}/phone-reports/count": {
+        "/v1/phone-numbers/{phone}/phone-reports/count": {
             "get": {
-                "description": "Returns the total number of reports for a given phone number ID",
+                "description": "Returns the total number of reports for a given phone number",
                 "consumes": [
                     "application/json"
                 ],
@@ -162,8 +162,8 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Phone Number ID (UUID)",
-                        "name": "phoneNumberId",
+                        "description": "Phone Number",
+                        "name": "phone",
                         "in": "path",
                         "required": true
                     }
@@ -186,9 +186,9 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/phone-numbers/{phoneNumberId}/suggest-name-statistics": {
+        "/v1/phone-numbers/{phone}/suggest-name-statistics": {
             "get": {
-                "description": "Returns a count of suggested names for a given phone number ID",
+                "description": "Returns a count of suggested names for a given phone number",
                 "consumes": [
                     "application/json"
                 ],
@@ -202,8 +202,8 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Phone Number ID (UUID)",
-                        "name": "phoneNumberId",
+                        "description": "Phone Number",
+                        "name": "phone",
                         "in": "path",
                         "required": true
                     },
@@ -280,6 +280,12 @@ const docTemplate = `{
         "store.PhoneReport": {
             "type": "object",
             "properties": {
+                "annoyance_code": {
+                    "type": "string"
+                },
+                "annoyance_severity": {
+                    "type": "integer"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -289,7 +295,7 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
-                "phone_number_id": {
+                "phone": {
                     "type": "string"
                 },
                 "report_type": {

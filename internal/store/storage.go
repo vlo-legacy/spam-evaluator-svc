@@ -21,9 +21,9 @@ type Storage struct {
 	}
 	PhoneReports interface {
 		Create(context.Context, *PhoneReport) error
-		GetByPhoneNumberID(ctx context.Context, phoneNumberID uuid.UUID, pg PaginatedQuery) ([]PhoneReport, Metadata, error)
-		GetSuggestNameStatistics(ctx context.Context, phoneNumberID uuid.UUID, pg PaginatedQuery) ([]SuggestNameStat, Metadata, error)
-		GetCountByPhoneNumberID(ctx context.Context, phoneNumberID uuid.UUID) (int, error)
+		GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]PhoneReport, Metadata, error)
+		GetSuggestNameStatistics(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]SuggestNameStat, Metadata, error)
+		GetCountByPhoneNumber(ctx context.Context, phoneNumber string) (int, error)
 	}
 	AnnoyanceLevels interface {
 		GetIDByCode(ctx context.Context, code string) (uuid.UUID, error)
