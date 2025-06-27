@@ -55,3 +55,12 @@ func (app *application) jsonResponseWithMetadata(w http.ResponseWriter, status i
 
 	return writeJSON(w, status, &envelope{Data: data, Metadata: metadata})
 }
+
+func parseJSONBody(data []byte) any {
+	if json.Valid(data) {
+		var body any
+		_ = json.Unmarshal(data, &body)
+		return body
+	}
+	return nil
+}

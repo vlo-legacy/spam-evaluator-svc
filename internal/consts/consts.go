@@ -1,0 +1,4 @@
+package consts
+
+const SERVICE_NAME = "SPAM_EVALUATOR"
+const ACTION_LOG_TOPIC = "log.action-log.write"

@@ -82,14 +82,14 @@ func (app *application) mount() http.Handler {
 	r.Get("/health", app.healthCheckHandler)
 
 	r.Route("/v1", func(r chi.Router) {
+		r.Use(app.UserContextMiddleware)
+
 		r.Route("/phone-numbers", func(r chi.Router) {
 			r.Route("/{phone}", func(r chi.Router) {
-				r.Get("/phone-reports", app.getPhoneReportsHandler)
-				r.Get("/phone-reports/count", app.getPhoneReportsCountHandler)
-				r.Get("/suggest-name-statistics", app.getSuggestNameStatisticsHandler)
-
-				r.With(app.UserContextMiddleware).
-					Post("/phone-reports", app.createPhoneReportHandler)
+				r.Get("/phone-reports", app.WithActionLog("getPhoneReports")(app.getPhoneReportsHandler))
+				r.Get("/phone-reports/count", app.WithActionLog("getPhoneReportsCount")(app.getPhoneReportsCountHandler))
+				r.Get("/suggest-name-statistics", app.WithActionLog("getSuggestNameStatistics")(app.getSuggestNameStatisticsHandler))
+				r.Post("/phone-reports", app.WithActionLog("createPhoneReport")(app.createPhoneReportHandler))
 			})
 		})
 	})

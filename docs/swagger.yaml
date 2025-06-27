@@ -103,6 +103,8 @@ paths:
         "500":
           description: Internal Server Error
           schema: {}
+      security:
+      - UserIDHeader: []
       summary: Fetch phone reports
       tags:
       - phoneReports
@@ -167,6 +169,8 @@ paths:
         "500":
           description: Internal Server Error
           schema: {}
+      security:
+      - UserIDHeader: []
       summary: Get report count
       tags:
       - phoneReports
@@ -204,6 +208,8 @@ paths:
         "500":
           description: Internal Server Error
           schema: {}
+      security:
+      - UserIDHeader: []
       summary: Get suggested name statistics
       tags:
       - phoneReports

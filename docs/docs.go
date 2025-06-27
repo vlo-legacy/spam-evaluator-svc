@@ -37,6 +37,11 @@ const docTemplate = `{
         },
         "/v1/phone-numbers/{phone}/phone-reports": {
             "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
                 "description": "Fetches all reports for a given phone number",
                 "consumes": [
                     "application/json"
@@ -148,6 +153,11 @@ const docTemplate = `{
         },
         "/v1/phone-numbers/{phone}/phone-reports/count": {
             "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
                 "description": "Returns the total number of reports for a given phone number",
                 "consumes": [
                     "application/json"
@@ -188,6 +198,11 @@ const docTemplate = `{
         },
         "/v1/phone-numbers/{phone}/suggest-name-statistics": {
             "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
                 "description": "Returns a count of suggested names for a given phone number",
                 "consumes": [
                     "application/json"

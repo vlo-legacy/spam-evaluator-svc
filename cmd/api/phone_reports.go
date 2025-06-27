@@ -107,6 +107,7 @@ func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.
 //	@Success		200			{array}		store.PhoneReport
 //	@Failure		404			{object}	error
 //	@Failure		500			{object}	error
+//	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/phone-reports [get]
 func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Request) {
 	phone, err := app.getNormalizedPhoneFromPath(r)
@@ -157,6 +158,7 @@ func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Re
 //	@Success		200			{array}		store.SuggestNameStat
 //	@Failure		404			{object}	error
 //	@Failure		500			{object}	error
+//	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/suggest-name-statistics [get]
 func (app *application) getSuggestNameStatisticsHandler(w http.ResponseWriter, r *http.Request) {
 	phone, err := app.getNormalizedPhoneFromPath(r)
@@ -205,6 +207,7 @@ func (app *application) getSuggestNameStatisticsHandler(w http.ResponseWriter, r
 //	@Success		200		{object}	int
 //	@Failure		404		{object}	error
 //	@Failure		500		{object}	error
+//	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/phone-reports/count [get]
 func (app *application) getPhoneReportsCountHandler(w http.ResponseWriter, r *http.Request) {
 	phone, err := app.getNormalizedPhoneFromPath(r)

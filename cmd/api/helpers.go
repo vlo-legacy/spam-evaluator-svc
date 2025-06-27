@@ -3,7 +3,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"net/url"
 	"runtime/debug"
@@ -50,7 +49,6 @@ func (app *application) getNormalizedPhoneFromPath(r *http.Request) (string, err
 }
 
 func normalizePhoneToE164(raw string) (string, error) {
-	log.Println(raw)
 	num, err := phonenumbers.Parse(raw, "VN")
 	if err != nil {
 		return "", err
