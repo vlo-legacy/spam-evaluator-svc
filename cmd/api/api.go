@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/docs"
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/consts"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/env"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 
@@ -101,7 +102,7 @@ func (app *application) run(mux http.Handler) error {
 	// Docs
 	docs.SwaggerInfo.Version = app.config.version
 
-	_, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	srv := &http.Server{
@@ -116,6 +117,8 @@ func (app *application) run(mux http.Handler) error {
 
 	// Handle shutdown signal
 	go app.handleShutdown(srv, cancel, shutdown)
+
+	app.startKafkaConsumers(ctx)
 
 	app.logger.Infow("server has started", "addr", app.config.getAddr(), "env", app.config.env)
 
@@ -159,4 +162,46 @@ func (app *application) handleShutdown(srv *http.Server, cancel context.CancelFu
 	app.wg.Wait()
 
 	done <- nil
+}
+
+func (app *application) startKafkaConsumers(ctx context.Context) {
+	topicHandlers := map[string]func(context.Context, kafka.Message) error{}
+
+	for topic, handler := range topicHandlers {
+		topic := topic
+		handler := handler
+		app.background(func() {
+			app.consumeKafkaTopic(ctx, topic, handler)
+		})
+	}
+}
+
+func (app *application) consumeKafkaTopic(ctx context.Context, topic string, handler func(context.Context, kafka.Message) error) {
+	groupID := fmt.Sprintf("%s-%s", consts.SERVICE_NAME, topic)
+
+	r := kafka.NewReader(kafka.ReaderConfig{
+		Brokers: app.config.kafkaCfg.brokers,
+		Topic:   topic,
+		GroupID: groupID,
+	})
+
+	defer r.Close()
+	app.logger.Infow("Kafka consumer started", "topic", topic)
+
+	for {
+		m, err := r.ReadMessage(ctx)
+		if err != nil {
+			if ctx.Err() != nil {
+				app.logger.Infow("Kafka consumer stopped", "topic", topic)
+				return
+			}
+			app.logger.Errorw("Kafka read error", "err", err)
+			continue
+		}
+
+		if err := handler(ctx, m); err != nil {
+			app.logger.Errorw("handler failed", "topic", topic, "err", err)
+			// Optionally: DLQ or retry
+		}
+	}
 }
