@@ -28,6 +28,9 @@ type Storage struct {
 	AnnoyanceLevels interface {
 		GetIDByCode(ctx context.Context, code string) (uuid.UUID, error)
 	}
+	PhoneSearches interface {
+		Create(context.Context, *PhoneSearch) error
+	}
 }
 
 func NewStorage(db *sql.DB) Storage {
@@ -35,6 +38,7 @@ func NewStorage(db *sql.DB) Storage {
 		Users:           &UserStore{db},
 		PhoneReports:    &PhoneReportStore{db},
 		AnnoyanceLevels: &AnnoyanceLevelStore{db},
+		PhoneSearches:   &PhoneSearchStore{db},
 	}
 }
 
