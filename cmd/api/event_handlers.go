@@ -12,9 +12,10 @@ import (
 )
 
 type PhoneSearchEvent struct {
-	Phone     string    `json:"phone" validate:"required,e164"`
-	UserId    string    `json:"userId" validate:"required,uuid4"`
-	Timestamp time.Time `json:"timestamp" validate:"required"`
+	Phone      string    `json:"phone" validate:"required,e164"`
+	UserId     string    `json:"userId" validate:"required,uuid4"`
+	Timestamp  time.Time `json:"timestamp" validate:"required"`
+	SearchType string    `json:"searchType" validate:"required,oneof=manual auto"`
 }
 
 func (app *application) handlePhoneSearchMessage(ctx context.Context, m kafka.Message) error {
@@ -32,6 +33,7 @@ func (app *application) handlePhoneSearchMessage(ctx context.Context, m kafka.Me
 		Phone:          event.Phone,
 		SearcherUserID: uuid.MustParse(event.UserId),
 		SearchedAt:     event.Timestamp,
+		SearchType:     event.SearchType,
 	}
 
 	if err := app.store.PhoneSearches.Create(ctx, search); err != nil {

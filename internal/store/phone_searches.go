@@ -13,6 +13,7 @@ type PhoneSearch struct {
 	Phone          string    `json:"phone"`
 	SearcherUserID uuid.UUID `json:"searcher_user_id"`
 	SearchedAt     time.Time `json:"searched_at"`
+	SearchType     string    `json:"search_type"`
 }
 
 type PhoneSearchStore struct {
@@ -21,8 +22,8 @@ type PhoneSearchStore struct {
 
 func (s *PhoneSearchStore) Create(ctx context.Context, search *PhoneSearch) error {
 	query := `
-		INSERT INTO phone_searches (id, phone, searcher_user_id, searched_at)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO phone_searches (id, phone, searcher_user_id, searched_at, search_type)
+		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT ON CONSTRAINT phone_searches_unique DO NOTHING;
 	`
 
@@ -35,6 +36,7 @@ func (s *PhoneSearchStore) Create(ctx context.Context, search *PhoneSearch) erro
 		search.Phone,
 		search.SearcherUserID,
 		search.SearchedAt,
+		search.SearchType,
 	)
 	return err
 }
