@@ -31,14 +31,23 @@ type Storage struct {
 	PhoneSearches interface {
 		Create(context.Context, *PhoneSearch) error
 	}
+	PhoneSpamSummary interface {
+		GetByPhoneNumber(ctx context.Context, phone string) (*PhoneSpamSummary, error)
+		RecomputeAndUpsert(ctx context.Context, phone string) (*PhoneSpamSummary, error)
+	}
+	SpamModerations interface {
+		Create(context.Context, *SpamModeration) error
+	}
 }
 
 func NewStorage(db *sql.DB) Storage {
 	return Storage{
-		Users:           &UserStore{db},
-		PhoneReports:    &PhoneReportStore{db},
-		AnnoyanceLevels: &AnnoyanceLevelStore{db},
-		PhoneSearches:   &PhoneSearchStore{db},
+		Users:            &UserStore{db},
+		PhoneReports:     &PhoneReportStore{db},
+		AnnoyanceLevels:  &AnnoyanceLevelStore{db},
+		PhoneSearches:    &PhoneSearchStore{db},
+		PhoneSpamSummary: &PhoneSpamSummaryStore{db},
+		SpamModerations:  &SpamModerationStore{db},
 	}
 }
 

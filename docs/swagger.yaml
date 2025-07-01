@@ -1,4 +1,17 @@
 definitions:
+  main.CreateModerationPayload:
+    properties:
+      label:
+        enum:
+        - spam
+        - not_spam
+        type: string
+      note:
+        maxLength: 1000
+        type: string
+    required:
+    - label
+    type: object
   main.CreatePhoneReportPayload:
     properties:
       annoyance_code:
@@ -45,6 +58,27 @@ definitions:
       suggest_name:
         type: string
     type: object
+  store.PhoneSpamSummary:
+    properties:
+      firstReportTime:
+        type: string
+      firstSearchTime:
+        type: string
+      lastReportTime:
+        type: string
+      lastSearchTime:
+        type: string
+      manualLabel:
+        type: string
+      phone:
+        type: string
+      reporterCount:
+        type: integer
+      searcherCount:
+        type: integer
+      updatedAt:
+        type: string
+    type: object
   store.SuggestNameStat:
     properties:
       count:
@@ -69,6 +103,46 @@ paths:
       summary: Healthcheck
       tags:
       - ops
+  /v1/phone-numbers/{phone}/moderations:
+    post:
+      consumes:
+      - application/json
+      description: Manually mark a phone number as spam or not spam (moderator only)
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      - description: Moderation decision payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.CreateModerationPayload'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema: {}
+        "400":
+          description: Bad Request
+          schema: {}
+        "401":
+          description: Unauthorized
+          schema: {}
+        "403":
+          description: Forbidden
+          schema: {}
+        "500":
+          description: Internal Server Error
+          schema: {}
+      security:
+      - UserIDHeader: []
+      summary: Submit a manual moderation decision
+      tags:
+      - moderation
   /v1/phone-numbers/{phone}/phone-reports:
     get:
       consumes:
@@ -174,6 +248,70 @@ paths:
       summary: Get report count
       tags:
       - phoneReports
+  /v1/phone-numbers/{phone}/spam-summary:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve spam-related statistics for a given phone number
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.PhoneSpamSummary'
+        "400":
+          description: Bad Request
+          schema: {}
+        "404":
+          description: Not Found
+          schema: {}
+        "500":
+          description: Internal Server Error
+          schema: {}
+      security:
+      - UserIDHeader: []
+      summary: Get phone spam statistics
+      tags:
+      - PhoneSpamSummary
+    put:
+      consumes:
+      - application/json
+      description: Admin/moderator-triggered recomputation of spam statistics based
+        on phone reports and phone searches.
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.PhoneSpamSummary'
+        "400":
+          description: Bad Request
+          schema: {}
+        "403":
+          description: Forbidden
+          schema: {}
+        "500":
+          description: Internal Server Error
+          schema: {}
+      security:
+      - UserIDHeader: []
+      summary: Recompute spam statistics for a phone number
+      tags:
+      - PhoneSpamSummary
   /v1/phone-numbers/{phone}/suggest-name-statistics:
     get:
       consumes:

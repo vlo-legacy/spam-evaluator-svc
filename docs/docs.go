@@ -35,6 +35,66 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/phone-numbers/{phone}/moderations": {
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Manually mark a phone number as spam or not spam (moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "moderation"
+                ],
+                "summary": "Submit a manual moderation decision",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Moderation decision payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.CreateModerationPayload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {}
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {}
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {}
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {}
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {}
+                    }
+                }
+            }
+        },
         "/v1/phone-numbers/{phone}/phone-reports": {
             "get": {
                 "security": [
@@ -196,6 +256,102 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/phone-numbers/{phone}/spam-summary": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Retrieve spam-related statistics for a given phone number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "PhoneSpamSummary"
+                ],
+                "summary": "Get phone spam statistics",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneSpamSummary"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {}
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {}
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {}
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Admin/moderator-triggered recomputation of spam statistics based on phone reports and phone searches.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "PhoneSpamSummary"
+                ],
+                "summary": "Recompute spam statistics for a phone number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneSpamSummary"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {}
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {}
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {}
+                    }
+                }
+            }
+        },
         "/v1/phone-numbers/{phone}/suggest-name-statistics": {
             "get": {
                 "security": [
@@ -258,6 +414,25 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "main.CreateModerationPayload": {
+            "type": "object",
+            "required": [
+                "label"
+            ],
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "enum": [
+                        "spam",
+                        "not_spam"
+                    ]
+                },
+                "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                }
+            }
+        },
         "main.CreatePhoneReportPayload": {
             "type": "object",
             "required": [
@@ -320,6 +495,38 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "suggest_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "store.PhoneSpamSummary": {
+            "type": "object",
+            "properties": {
+                "firstReportTime": {
+                    "type": "string"
+                },
+                "firstSearchTime": {
+                    "type": "string"
+                },
+                "lastReportTime": {
+                    "type": "string"
+                },
+                "lastSearchTime": {
+                    "type": "string"
+                },
+                "manualLabel": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "reporterCount": {
+                    "type": "integer"
+                },
+                "searcherCount": {
+                    "type": "integer"
+                },
+                "updatedAt": {
                     "type": "string"
                 }
             }
