@@ -37,6 +37,35 @@ definitions:
     - report_type
     - suggest_name
     type: object
+  main.SubmitNotSpamFeedbackPayload:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      reason:
+        enum:
+        - changed_owner
+        - legit_service
+        - misunderstanding
+        type: string
+    required:
+    - reason
+    type: object
+  store.PhoneNotSpamFeedback:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      phone:
+        type: string
+      reason:
+        type: string
+      user_id:
+        type: string
+    type: object
   store.PhoneReport:
     properties:
       annoyance_code:
@@ -67,8 +96,6 @@ definitions:
       lastReportTime:
         type: string
       lastSearchTime:
-        type: string
-      manualLabel:
         type: string
       phone:
         type: string
@@ -143,6 +170,44 @@ paths:
       summary: Submit a manual moderation decision
       tags:
       - moderation
+  /v1/phone-numbers/{phone}/not-spam-feedback:
+    post:
+      consumes:
+      - application/json
+      description: Mark a phone number as not spam with reason and details
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      - description: Not spam feedback payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.SubmitNotSpamFeedbackPayload'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/store.PhoneNotSpamFeedback'
+        "400":
+          description: Bad Request
+          schema: {}
+        "401":
+          description: Unauthorized
+          schema: {}
+        "500":
+          description: Internal Server Error
+          schema: {}
+      security:
+      - UserIDHeader: []
+      summary: Submit not-spam feedback
+      tags:
+      - notSpamFeedBack
   /v1/phone-numbers/{phone}/phone-reports:
     get:
       consumes:

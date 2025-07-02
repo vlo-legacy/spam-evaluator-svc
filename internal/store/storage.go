@@ -38,16 +38,20 @@ type Storage struct {
 	SpamModerations interface {
 		Create(context.Context, *SpamModeration) error
 	}
+	PhoneNotSpamFeedbacks interface {
+		Create(context.Context, *PhoneNotSpamFeedback) error
+	}
 }
 
 func NewStorage(db *sql.DB) Storage {
 	return Storage{
-		Users:            &UserStore{db},
-		PhoneReports:     &PhoneReportStore{db},
-		AnnoyanceLevels:  &AnnoyanceLevelStore{db},
-		PhoneSearches:    &PhoneSearchStore{db},
-		PhoneSpamSummary: &PhoneSpamSummaryStore{db},
-		SpamModerations:  &SpamModerationStore{db},
+		Users:                 &UserStore{db},
+		PhoneReports:          &PhoneReportStore{db},
+		AnnoyanceLevels:       &AnnoyanceLevelStore{db},
+		PhoneSearches:         &PhoneSearchStore{db},
+		PhoneSpamSummary:      &PhoneSpamSummaryStore{db},
+		SpamModerations:       &SpamModerationStore{db},
+		PhoneNotSpamFeedbacks: &PhoneNotSpamFeedbackStore{db},
 	}
 }
 

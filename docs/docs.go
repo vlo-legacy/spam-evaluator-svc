@@ -95,6 +95,64 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/phone-numbers/{phone}/not-spam-feedback": {
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Mark a phone number as not spam with reason and details",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notSpamFeedBack"
+                ],
+                "summary": "Submit not-spam feedback",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Not spam feedback payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.SubmitNotSpamFeedbackPayload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneNotSpamFeedback"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {}
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {}
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {}
+                    }
+                }
+            }
+        },
         "/v1/phone-numbers/{phone}/phone-reports": {
             "get": {
                 "security": [
@@ -467,6 +525,49 @@ const docTemplate = `{
                 }
             }
         },
+        "main.SubmitNotSpamFeedbackPayload": {
+            "type": "object",
+            "required": [
+                "reason"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "changed_owner",
+                        "legit_service",
+                        "misunderstanding"
+                    ]
+                }
+            }
+        },
+        "store.PhoneNotSpamFeedback": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
         "store.PhoneReport": {
             "type": "object",
             "properties": {
@@ -512,9 +613,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "lastSearchTime": {
-                    "type": "string"
-                },
-                "manualLabel": {
                     "type": "string"
                 },
                 "phone": {
