@@ -23,10 +23,6 @@ type CreateModerationPayload struct {
 //	@Param			phone	path		string					true	"Phone Number"
 //	@Param			payload	body		CreateModerationPayload	true	"Moderation decision payload"
 //	@Success		201		{object}	any
-//	@Failure		400		{object}	error
-//	@Failure		401		{object}	error
-//	@Failure		403		{object}	error
-//	@Failure		500		{object}	error
 //	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/moderations [post]
 func (app *application) submitManualModerationHandler(w http.ResponseWriter, r *http.Request) {

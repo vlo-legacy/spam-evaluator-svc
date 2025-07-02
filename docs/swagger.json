@@ -65,22 +65,6 @@
                     "201": {
                         "description": "Created",
                         "schema": {}
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {}
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -127,18 +111,6 @@
                         "schema": {
                             "$ref": "#/definitions/store.PhoneNotSpamFeedback"
                         }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -191,14 +163,6 @@
                                 "$ref": "#/definitions/store.PhoneReport"
                             }
                         }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             },
@@ -243,18 +207,6 @@
                         "schema": {
                             "$ref": "#/definitions/store.PhoneReport"
                         }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -292,14 +244,6 @@
                         "schema": {
                             "type": "integer"
                         }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -337,18 +281,6 @@
                         "schema": {
                             "$ref": "#/definitions/store.PhoneSpamSummary"
                         }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             },
@@ -384,18 +316,6 @@
                         "schema": {
                             "$ref": "#/definitions/store.PhoneSpamSummary"
                         }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -448,14 +368,6 @@
                                 "$ref": "#/definitions/store.SuggestNameStat"
                             }
                         }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -604,6 +516,9 @@
                 },
                 "lastSearchTime": {
                     "type": "string"
+                },
+                "notSpamFeedbackCount": {
+                    "type": "integer"
                 },
                 "phone": {
                     "type": "string"

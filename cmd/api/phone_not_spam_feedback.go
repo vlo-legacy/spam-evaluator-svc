@@ -23,9 +23,6 @@ type SubmitNotSpamFeedbackPayload struct {
 //	@Param			phone	path		string							true	"Phone Number"
 //	@Param			payload	body		SubmitNotSpamFeedbackPayload	true	"Not spam feedback payload"
 //	@Success		201		{object}	store.PhoneNotSpamFeedback
-//	@Failure		400		{object}	error
-//	@Failure		401		{object}	error
-//	@Failure		500		{object}	error
 //	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/not-spam-feedback [post]
 func (app *application) submitNotSpamFeedbackHandler(w http.ResponseWriter, r *http.Request) {

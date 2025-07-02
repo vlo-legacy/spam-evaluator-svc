@@ -75,22 +75,6 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {}
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {}
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -137,18 +121,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/store.PhoneNotSpamFeedback"
                         }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -201,14 +173,6 @@ const docTemplate = `{
                                 "$ref": "#/definitions/store.PhoneReport"
                             }
                         }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             },
@@ -253,18 +217,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/store.PhoneReport"
                         }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -302,14 +254,6 @@ const docTemplate = `{
                         "schema": {
                             "type": "integer"
                         }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -347,18 +291,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/store.PhoneSpamSummary"
                         }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             },
@@ -394,18 +326,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/store.PhoneSpamSummary"
                         }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -458,14 +378,6 @@ const docTemplate = `{
                                 "$ref": "#/definitions/store.SuggestNameStat"
                             }
                         }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -614,6 +526,9 @@ const docTemplate = `{
                 },
                 "lastSearchTime": {
                     "type": "string"
+                },
+                "notSpamFeedbackCount": {
+                    "type": "integer"
                 },
                 "phone": {
                     "type": "string"

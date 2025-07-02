@@ -16,9 +16,6 @@ import (
 //	@Produce		json
 //	@Param			phone	path		string	true	"Phone Number"
 //	@Success		200		{object}	store.PhoneSpamSummary
-//	@Failure		400		{object}	error
-//	@Failure		404		{object}	error
-//	@Failure		500		{object}	error
 //	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/spam-summary [get]
 func (app *application) getPhoneSpamSummaryHandler(w http.ResponseWriter, r *http.Request) {
@@ -55,9 +52,6 @@ func (app *application) getPhoneSpamSummaryHandler(w http.ResponseWriter, r *htt
 //	@Produce		json
 //	@Param			phone	path		string	true	"Phone Number"
 //	@Success		200		{object}	store.PhoneSpamSummary
-//	@Failure		400		{object}	error
-//	@Failure		403		{object}	error
-//	@Failure		500		{object}	error
 //	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/spam-summary [put]
 func (app *application) recomputePhoneSpamSummaryHandler(w http.ResponseWriter, r *http.Request) {
