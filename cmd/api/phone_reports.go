@@ -85,6 +85,8 @@ func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.
 		return
 	}
 
+	app.enqueueRecomputeSummary(phone)
+
 	if err := app.jsonResponse(w, http.StatusCreated, report); err != nil {
 		app.internalServerError(w, r, err)
 		return

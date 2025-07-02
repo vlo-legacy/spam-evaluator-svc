@@ -3,9 +3,15 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
+)
+
+var (
+	ErrDuplicateSearch = errors.New("a search for this phone/user/timestamp already exists")
 )
 
 type PhoneSearch struct {
@@ -22,21 +28,43 @@ type PhoneSearchStore struct {
 
 func (s *PhoneSearchStore) Create(ctx context.Context, search *PhoneSearch) error {
 	query := `
-		INSERT INTO phone_searches (id, phone, searcher_user_id, searched_at, search_type)
+		INSERT INTO phone_searches (
+			id,
+			phone,
+			searcher_user_id,
+			searched_at,
+			search_type
+		)
 		VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT ON CONSTRAINT phone_searches_unique DO NOTHING;
+		RETURNING id
 	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
 
 	if search.ID == uuid.Nil {
 		search.ID = uuid.New()
 	}
 
-	_, err := s.db.ExecContext(ctx, query,
+	var insertedID uuid.UUID
+	err := s.db.QueryRowContext(
+		ctx,
+		query,
 		search.ID,
 		search.Phone,
 		search.SearcherUserID,
 		search.SearchedAt,
 		search.SearchType,
-	)
-	return err
+	).Scan(&insertedID)
+
+	if err != nil {
+		switch {
+		case strings.Contains(err.Error(), `duplicate key value violates unique constraint "phone_searches_unique"`):
+			return ErrDuplicateSearch
+		default:
+			return err
+		}
+	}
+
+	return nil
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -37,9 +38,40 @@ func (app *application) handlePhoneSearchMessage(ctx context.Context, m kafka.Me
 	}
 
 	if err := app.store.PhoneSearches.Create(ctx, search); err != nil {
-		return fmt.Errorf("failed to store phone search: %w", err)
+		switch {
+		case errors.Is(err, store.ErrDuplicateSearch):
+			return nil
+		default:
+			return fmt.Errorf("failed to store phone search: %w", err)
+		}
+	}
+
+	if event.SearchType == "manual" {
+		app.enqueueRecomputeSummary(event.Phone)
 	}
 
 	app.logger.Infof("Phone search recorded: %+v", search)
+	return nil
+}
+
+func (app *application) handleRecomputeSummaryMessage(ctx context.Context, m kafka.Message) error {
+	var payload struct {
+		Phone string `json:"phone" validate:"required,e164"`
+	}
+
+	if err := json.Unmarshal(m.Value, &payload); err != nil {
+		return fmt.Errorf("invalid recompute event: %w", err)
+	}
+
+	if err := Validate.Struct(payload); err != nil {
+		return fmt.Errorf("recompute event validation failed: %w", err)
+	}
+
+	summary, err := app.store.PhoneSpamSummary.RecomputeAndUpsert(ctx, payload.Phone)
+	if err != nil {
+		return fmt.Errorf("failed to recompute summary for phone %s: %w", payload.Phone, err)
+	}
+
+	app.logger.Infof("Recomputed spam summary for %s: %+v", payload.Phone, summary)
 	return nil
 }

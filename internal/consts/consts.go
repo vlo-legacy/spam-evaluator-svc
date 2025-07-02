@@ -3,3 +3,4 @@ package consts
 const SERVICE_NAME = "SPAM_EVALUATOR"
 const ACTION_LOG_TOPIC = "log.action-log.write"
 const PHONE_SEARCH_TOPIC = "search.phone.search"
+const RECOMPUTE_SUMMARY_TOPIC = "spam.phone-summary.recompute"
