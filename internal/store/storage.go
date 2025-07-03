@@ -29,11 +29,14 @@ type Storage struct {
 		GetIDByCode(ctx context.Context, code string) (uuid.UUID, error)
 	}
 	PhoneSearches interface {
-		Create(context.Context, *PhoneSearch) error
+		Upsert(context.Context, *PhoneSearch) error
 	}
-	PhoneSpamSummary interface {
-		GetByPhoneNumber(ctx context.Context, phone string) (*PhoneSpamSummary, error)
-		RecomputeAndUpsert(ctx context.Context, phone string) (*PhoneSpamSummary, error)
+	Calls interface {
+		Create(context.Context, *Call) error
+	}
+	PhoneSpamScore interface {
+		GetByPhoneNumber(ctx context.Context, phone string) (*PhoneSpamScore, error)
+		RecomputeAndUpsert(ctx context.Context, phone string) (*PhoneSpamScore, error)
 	}
 	SpamModerations interface {
 		Create(context.Context, *SpamModeration) error
@@ -49,9 +52,10 @@ func NewStorage(db *sql.DB) Storage {
 		PhoneReports:          &PhoneReportStore{db},
 		AnnoyanceLevels:       &AnnoyanceLevelStore{db},
 		PhoneSearches:         &PhoneSearchStore{db},
-		PhoneSpamSummary:      &PhoneSpamSummaryStore{db},
+		PhoneSpamScore:        &PhoneSpamScoreStore{db},
 		SpamModerations:       &SpamModerationStore{db},
 		PhoneNotSpamFeedbacks: &PhoneNotSpamFeedbackStore{db},
+		Calls:                 &CallStore{db},
 	}
 }
 

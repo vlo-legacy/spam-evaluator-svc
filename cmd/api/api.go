@@ -94,8 +94,8 @@ func (app *application) mount() http.Handler {
 				r.Post("/not-spam-feedback", app.WithActionLog("submitNotSpamFeedback")(app.submitNotSpamFeedbackHandler))
 
 				r.Post("/moderations", app.WithActionLog("submitManualModeration")(app.submitManualModerationHandler))
-				r.Get("/spam-summary", app.WithActionLog("getPhoneSpamSummary")(app.getPhoneSpamSummaryHandler))
-				r.Put("/spam-summary", app.WithActionLog("recomputePhoneSpamSummary")(app.recomputePhoneSpamSummaryHandler))
+				r.Get("/spam-score", app.WithActionLog("getPhoneSpamScore")(app.getPhoneSpamScoreHandler))
+				r.Put("/spam-score", app.WithActionLog("recomputePhoneSpamScore")(app.recomputePhoneSpamScoreHandler))
 			})
 		})
 	})
@@ -171,8 +171,8 @@ func (app *application) handleShutdown(srv *http.Server, cancel context.CancelFu
 
 func (app *application) startKafkaConsumers(ctx context.Context) {
 	topicHandlers := map[string]func(context.Context, kafka.Message) error{
-		consts.PHONE_SEARCH_TOPIC:      app.handlePhoneSearchMessage,
-		consts.RECOMPUTE_SUMMARY_TOPIC: app.handleRecomputeSummaryMessage,
+		consts.PHONE_SEARCH_TOPIC:    app.handlePhoneSearchMessage,
+		consts.RECOMPUTE_SCORE_TOPIC: app.handleRecomputeScoreMessage,
 	}
 
 	for topic, handler := range topicHandlers {

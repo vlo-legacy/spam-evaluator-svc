@@ -64,7 +64,7 @@ func (app *application) submitNotSpamFeedbackHandler(w http.ResponseWriter, r *h
 		return
 	}
 
-	app.enqueueRecomputeSummary(phone)
+	app.queueSpamScoreRecompute(phone)
 
 	if err := app.jsonResponse(w, http.StatusCreated, feedback); err != nil {
 		app.internalServerError(w, r, err)

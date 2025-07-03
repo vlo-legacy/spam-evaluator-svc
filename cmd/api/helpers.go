@@ -33,17 +33,17 @@ func (app *application) background(fn func()) {
 	}()
 }
 
-func (app *application) enqueueRecomputeSummary(phone string) {
+func (app *application) queueSpamScoreRecompute(phone string) {
 	app.background(func() {
 		payload := map[string]string{"phone": phone}
 		b, _ := json.Marshal(payload)
 		err := app.kafkaWriter.WriteMessages(context.Background(), kafka.Message{
 			Key:   []byte(phone),
 			Value: b,
-			Topic: consts.RECOMPUTE_SUMMARY_TOPIC,
+			Topic: consts.RECOMPUTE_SCORE_TOPIC,
 		})
 		if err != nil {
-			app.logger.Error("failed to enqueue recompute event", "err", err)
+			app.logger.Error("failed to queue spam score recompute", "err", err)
 		}
 	})
 }

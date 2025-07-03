@@ -258,14 +258,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/phone-numbers/{phone}/spam-summary": {
+        "/v1/phone-numbers/{phone}/spam-score": {
             "get": {
                 "security": [
                     {
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Retrieve spam-related statistics for a given phone number",
+                "description": "Retrieve the computed spam score (0 to 1) for a given phone number",
                 "consumes": [
                     "application/json"
                 ],
@@ -273,13 +273,13 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "PhoneSpamSummary"
+                    "PhoneSpamScore"
                 ],
-                "summary": "Get phone spam statistics",
+                "summary": "Get phone spam score",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Phone Number",
+                        "description": "Phone number in E.164 format",
                         "name": "phone",
                         "in": "path",
                         "required": true
@@ -289,7 +289,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/store.PhoneSpamSummary"
+                            "$ref": "#/definitions/store.PhoneSpamScore"
                         }
                     }
                 }
@@ -300,7 +300,7 @@ const docTemplate = `{
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Admin/moderator-triggered recomputation of spam statistics based on phone reports and phone searches.",
+                "description": "Manually trigger recomputation of the spam score (0 to 1) for a phone number based on recent reports, searches, calls, and feedback.",
                 "consumes": [
                     "application/json"
                 ],
@@ -308,13 +308,13 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "PhoneSpamSummary"
+                    "PhoneSpamScore"
                 ],
-                "summary": "Recompute spam statistics for a phone number",
+                "summary": "Recompute phone spam score",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Phone Number",
+                        "description": "Phone number in E.164 format",
                         "name": "phone",
                         "in": "path",
                         "required": true
@@ -324,7 +324,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/store.PhoneSpamSummary"
+                            "$ref": "#/definitions/store.PhoneSpamScore"
                         }
                     }
                 }
@@ -512,32 +512,14 @@ const docTemplate = `{
                 }
             }
         },
-        "store.PhoneSpamSummary": {
+        "store.PhoneSpamScore": {
             "type": "object",
             "properties": {
-                "firstReportTime": {
-                    "type": "string"
-                },
-                "firstSearchTime": {
-                    "type": "string"
-                },
-                "lastReportTime": {
-                    "type": "string"
-                },
-                "lastSearchTime": {
-                    "type": "string"
-                },
-                "notSpamFeedbackCount": {
-                    "type": "integer"
-                },
                 "phone": {
                     "type": "string"
                 },
-                "reporterCount": {
-                    "type": "integer"
-                },
-                "searcherCount": {
-                    "type": "integer"
+                "score": {
+                    "type": "number"
                 },
                 "updatedAt": {
                     "type": "string"

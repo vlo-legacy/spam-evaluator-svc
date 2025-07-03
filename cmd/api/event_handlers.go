@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"time"
 
@@ -29,32 +28,44 @@ func (app *application) handlePhoneSearchMessage(ctx context.Context, m kafka.Me
 		return fmt.Errorf("phone search event validation failed: %w", err)
 	}
 
-	search := &store.PhoneSearch{
-		ID:             uuid.New(),
-		Phone:          event.Phone,
-		SearcherUserID: uuid.MustParse(event.UserId),
-		SearchedAt:     event.Timestamp,
-		SearchType:     event.SearchType,
-	}
+	// For manual search
+	if event.SearchType == "manual" {
+		search := &store.PhoneSearch{
+			ID:             uuid.New(),
+			Phone:          event.Phone,
+			SearcherUserID: uuid.MustParse(event.UserId),
+			SearchedAt:     event.Timestamp,
+		}
 
-	if err := app.store.PhoneSearches.Create(ctx, search); err != nil {
-		switch {
-		case errors.Is(err, store.ErrDuplicateSearch):
-			return nil
-		default:
+		if err := app.store.PhoneSearches.Upsert(ctx, search); err != nil {
 			return fmt.Errorf("failed to store phone search: %w", err)
 		}
+
+		app.queueSpamScoreRecompute(event.Phone)
+
+		app.logger.Infof("Phone search recorded: %+v", search)
+		return nil
 	}
 
-	if event.SearchType == "manual" {
-		app.enqueueRecomputeSummary(event.Phone)
+	// For call (auto search)
+	call := &store.Call{
+		ID:              uuid.New(),
+		CallerPhone:     event.Phone,
+		RecipientUserID: uuid.MustParse(event.UserId),
+		CallTime:        event.Timestamp,
 	}
 
-	app.logger.Infof("Phone search recorded: %+v", search)
+	if err := app.store.Calls.Create(ctx, call); err != nil {
+		return fmt.Errorf("failed to store call: %w", err)
+	}
+
+	app.queueSpamScoreRecompute(event.Phone)
+
+	app.logger.Infof("Call recorded: %+v", call)
 	return nil
 }
 
-func (app *application) handleRecomputeSummaryMessage(ctx context.Context, m kafka.Message) error {
+func (app *application) handleRecomputeScoreMessage(ctx context.Context, m kafka.Message) error {
 	var payload struct {
 		Phone string `json:"phone" validate:"required,e164"`
 	}
@@ -67,11 +78,11 @@ func (app *application) handleRecomputeSummaryMessage(ctx context.Context, m kaf
 		return fmt.Errorf("recompute event validation failed: %w", err)
 	}
 
-	summary, err := app.store.PhoneSpamSummary.RecomputeAndUpsert(ctx, payload.Phone)
+	score, err := app.store.PhoneSpamScore.RecomputeAndUpsert(ctx, payload.Phone)
 	if err != nil {
-		return fmt.Errorf("failed to recompute summary for phone %s: %w", payload.Phone, err)
+		return fmt.Errorf("failed to recompute score for phone %s: %w", payload.Phone, err)
 	}
 
-	app.logger.Infof("Recomputed spam summary for %s: %+v", payload.Phone, summary)
+	app.logger.Infof("Recomputed spam score for %s: %+v", payload.Phone, score)
 	return nil
 }

@@ -87,24 +87,12 @@ definitions:
       suggest_name:
         type: string
     type: object
-  store.PhoneSpamSummary:
+  store.PhoneSpamScore:
     properties:
-      firstReportTime:
-        type: string
-      firstSearchTime:
-        type: string
-      lastReportTime:
-        type: string
-      lastSearchTime:
-        type: string
-      notSpamFeedbackCount:
-        type: integer
       phone:
         type: string
-      reporterCount:
-        type: integer
-      searcherCount:
-        type: integer
+      score:
+        type: number
       updatedAt:
         type: string
     type: object
@@ -273,13 +261,13 @@ paths:
       summary: Get report count
       tags:
       - phoneReports
-  /v1/phone-numbers/{phone}/spam-summary:
+  /v1/phone-numbers/{phone}/spam-score:
     get:
       consumes:
       - application/json
-      description: Retrieve spam-related statistics for a given phone number
+      description: Retrieve the computed spam score (0 to 1) for a given phone number
       parameters:
-      - description: Phone Number
+      - description: Phone number in E.164 format
         in: path
         name: phone
         required: true
@@ -290,19 +278,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/store.PhoneSpamSummary'
+            $ref: '#/definitions/store.PhoneSpamScore'
       security:
       - UserIDHeader: []
-      summary: Get phone spam statistics
+      summary: Get phone spam score
       tags:
-      - PhoneSpamSummary
+      - PhoneSpamScore
     put:
       consumes:
       - application/json
-      description: Admin/moderator-triggered recomputation of spam statistics based
-        on phone reports and phone searches.
+      description: Manually trigger recomputation of the spam score (0 to 1) for a
+        phone number based on recent reports, searches, calls, and feedback.
       parameters:
-      - description: Phone Number
+      - description: Phone number in E.164 format
         in: path
         name: phone
         required: true
@@ -313,12 +301,12 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/store.PhoneSpamSummary'
+            $ref: '#/definitions/store.PhoneSpamScore'
       security:
       - UserIDHeader: []
-      summary: Recompute spam statistics for a phone number
+      summary: Recompute phone spam score
       tags:
-      - PhoneSpamSummary
+      - PhoneSpamScore
   /v1/phone-numbers/{phone}/suggest-name-statistics:
     get:
       consumes:
