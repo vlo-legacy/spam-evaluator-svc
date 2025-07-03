@@ -7,7 +7,7 @@ import (
 )
 
 type PaginatedQuery struct {
-	PageSize int `json:"pageSize" validate:"gte=1,lte=100"`
+	PageSize int `json:"pageSize" validate:"gte=0,lte=100"` // temporary fix to start at page 0
 	Page     int `json:"page" validate:"gte=1,lte=10000000"`
 }
 
@@ -31,7 +31,7 @@ func (pq PaginatedQuery) Parse(r *http.Request) (PaginatedQuery, error) {
 			return pq, nil
 		}
 
-		pq.Page = l
+		pq.Page = l + 1 // temporary fix to start at page 0
 	}
 
 	return pq, nil
