@@ -49,14 +49,14 @@ func (s *PhoneSpamScoreStore) GetByPhoneNumber(ctx context.Context, phone string
 
 func (s *PhoneSpamScoreStore) RecomputeAndUpsert(ctx context.Context, phone string) (*PhoneSpamScore, error) {
 	const (
-		weightCall     = 0.02
+		weightCall     = 0.005
 		weightReport   = 0.10
-		weightSearch   = 0.05
+		weightSearch   = 0.03
 		weightFeedback = 0.08
 
-		halfLifeCall     = 3.0 // days
+		halfLifeCall     = 1.0 // days
 		halfLifeReport   = 30.0
-		halfLifeSearch   = 14.0
+		halfLifeSearch   = 10.0
 		halfLifeFeedback = 30.0
 	)
 
@@ -68,18 +68,31 @@ func (s *PhoneSpamScoreStore) RecomputeAndUpsert(ctx context.Context, phone stri
 		return math.Exp(-lambda * days)
 	}
 
-	type eventSource struct {
+	type timeCountSource struct {
 		query    string
 		weight   float64
 		halfLife float64
 	}
 
-	sources := []eventSource{
-		{
-			query:    `SELECT call_time FROM calls WHERE caller_phone = $1`,
-			weight:   weightCall,
-			halfLife: halfLifeCall,
-		},
+	type timeOnlySource struct {
+		query    string
+		weight   float64
+		halfLife float64
+	}
+
+	// Pre-aggregated call volume: (date, count)
+	callSource := timeCountSource{
+		query: `
+			SELECT call_date, call_count
+			FROM call_volume_daily
+			WHERE caller_phone = $1
+		`,
+		weight:   weightCall,
+		halfLife: halfLifeCall,
+	}
+
+	// Other signals (timestamp-only)
+	sources := []timeOnlySource{
 		{
 			query:    `SELECT created_at FROM phone_reports WHERE phone = $1`,
 			weight:   weightReport,
@@ -92,49 +105,68 @@ func (s *PhoneSpamScoreStore) RecomputeAndUpsert(ctx context.Context, phone stri
 		},
 		{
 			query:    `SELECT created_at FROM phone_not_spam_feedback WHERE phone = $1`,
-			weight:   -weightFeedback, // subtract from score
+			weight:   -weightFeedback,
 			halfLife: halfLifeFeedback,
 		},
 	}
 
 	var score float64
 
+	// Use aggregated daily counts for calls
+	{
+		rows, err := s.db.QueryContext(ctx, callSource.query, phone)
+		if err != nil {
+			return nil, fmt.Errorf("querying call volume: %w", err)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var date time.Time
+			var count int
+			if err := rows.Scan(&date, &count); err != nil {
+				return nil, fmt.Errorf("scanning call volume: %w", err)
+			}
+			decayed := decay(date, callSource.halfLife)
+			score += float64(count) * decayed * callSource.weight
+		}
+
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("row iteration (calls): %w", err)
+		}
+	}
+
+	// Use individual timestamps for other signals
 	for _, src := range sources {
 		rows, err := s.db.QueryContext(ctx, src.query, phone)
 		if err != nil {
-			return nil, fmt.Errorf("fetching data from source: %w", err)
+			return nil, fmt.Errorf("querying signal: %w", err)
 		}
 		defer rows.Close()
 
 		for rows.Next() {
 			var t time.Time
 			if err := rows.Scan(&t); err != nil {
-				return nil, fmt.Errorf("scanning timestamp: %w", err)
+				return nil, fmt.Errorf("scanning signal time: %w", err)
 			}
 			score += decay(t, src.halfLife) * src.weight
 		}
 
 		if err := rows.Err(); err != nil {
-			return nil, fmt.Errorf("row iteration: %w", err)
+			return nil, fmt.Errorf("row iteration (other): %w", err)
 		}
 	}
 
 	// Clamp score to [0, 1]
-	if score < 0 {
-		score = 0
-	}
-	if score > 1 {
-		score = 1
-	}
+	score = math.Max(0, math.Min(1, score))
 
-	// Upsert into phone_spam_scores
+	// Upsert result
 	query := `
 		INSERT INTO phone_spam_scores (phone, score, updated_at)
 		VALUES ($1, $2, $3)
-		ON CONFLICT (phone) DO UPDATE SET
-			score = EXCLUDED.score,
-			updated_at = EXCLUDED.updated_at
-		RETURNING phone, score, updated_at
+		ON CONFLICT (phone) DO UPDATE
+		SET score = EXCLUDED.score,
+		    updated_at = EXCLUDED.updated_at
+		RETURNING phone, score, updated_at;
 	`
 
 	var result PhoneSpamScore
@@ -142,7 +174,7 @@ func (s *PhoneSpamScoreStore) RecomputeAndUpsert(ctx context.Context, phone stri
 		&result.Phone, &result.Score, &result.UpdatedAt,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("upsert spam score: %w", err)
+		return nil, fmt.Errorf("upserting spam score: %w", err)
 	}
 
 	return &result, nil

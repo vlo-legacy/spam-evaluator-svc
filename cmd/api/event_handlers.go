@@ -48,20 +48,12 @@ func (app *application) handlePhoneSearchMessage(ctx context.Context, m kafka.Me
 	}
 
 	// For call (auto search)
-	call := &store.Call{
-		ID:              uuid.New(),
-		CallerPhone:     event.Phone,
-		RecipientUserID: uuid.MustParse(event.UserId),
-		CallTime:        event.Timestamp,
-	}
-
-	if err := app.store.Calls.Create(ctx, call); err != nil {
-		return fmt.Errorf("failed to store call: %w", err)
+	if err := app.store.CallVolume.AddCall(ctx, event.Phone, event.Timestamp); err != nil {
+		return fmt.Errorf("failed to add call: %w", err)
 	}
 
 	app.queueSpamScoreRecompute(event.Phone)
 
-	app.logger.Infof("Call recorded: %+v", call)
 	return nil
 }
 

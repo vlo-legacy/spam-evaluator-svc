@@ -31,8 +31,8 @@ type Storage struct {
 	PhoneSearches interface {
 		Upsert(context.Context, *PhoneSearch) error
 	}
-	Calls interface {
-		Create(context.Context, *Call) error
+	CallVolume interface {
+		AddCall(ctx context.Context, callerPhone string, callTime time.Time) error
 	}
 	PhoneSpamScore interface {
 		GetByPhoneNumber(ctx context.Context, phone string) (*PhoneSpamScore, error)
@@ -55,7 +55,7 @@ func NewStorage(db *sql.DB) Storage {
 		PhoneSpamScore:        &PhoneSpamScoreStore{db},
 		SpamModerations:       &SpamModerationStore{db},
 		PhoneNotSpamFeedbacks: &PhoneNotSpamFeedbackStore{db},
-		Calls:                 &CallStore{db},
+		CallVolume:            &CallVolumeStore{db},
 	}
 }
 
