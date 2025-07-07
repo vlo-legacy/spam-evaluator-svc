@@ -19,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/go-redis/redis/v8"
 	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
@@ -30,6 +31,7 @@ type application struct {
 	store       store.Storage
 	logger      *zap.SugaredLogger
 	wg          sync.WaitGroup
+	redisClient *redis.Client
 	kafkaWriter *kafka.Writer
 }
 
@@ -38,7 +40,15 @@ type config struct {
 	db       dbConfig
 	env      string
 	version  string
+	redisCfg redisConfig
 	kafkaCfg kafkaConfig
+}
+
+type redisConfig struct {
+	addr     string
+	username string
+	password string
+	db       int
 }
 
 type dbConfig struct {

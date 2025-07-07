@@ -41,7 +41,15 @@ func (app *application) handlePhoneSearchMessage(ctx context.Context, m kafka.Me
 			return fmt.Errorf("failed to store phone search: %w", err)
 		}
 
-		app.queueSpamScoreRecompute(event.Phone)
+		dedupKey := fmt.Sprintf("recompute:search:%s", event.Phone)
+		ttl := 5 * time.Minute
+
+		set, err := app.redisClient.SetNX(ctx, dedupKey, 1, ttl).Result()
+		if err != nil {
+			app.logger.Errorw("failed redis dedup for recompute", "phone", event.Phone, "err", err)
+		} else if set {
+			app.queueSpamScoreRecompute(event.Phone)
+		}
 
 		app.logger.Infof("Phone search recorded: %+v", search)
 		return nil
@@ -51,8 +59,6 @@ func (app *application) handlePhoneSearchMessage(ctx context.Context, m kafka.Me
 	if err := app.store.CallVolume.AddCall(ctx, event.Phone, event.Timestamp); err != nil {
 		return fmt.Errorf("failed to add call: %w", err)
 	}
-
-	app.queueSpamScoreRecompute(event.Phone)
 
 	return nil
 }

@@ -1,14 +1,17 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
 	"strings"
+	"time"
 
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/db"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/env"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 
+	"github.com/go-redis/redis/v8"
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
@@ -49,6 +52,12 @@ func startApp() {
 			maxIdleConns: env.GetInt("DB_MAX_IDLE_CONNS", 30),
 			maxIdleTime:  env.GetString("DB_MAX_IDLE_TIME", "15m"),
 		},
+		redisCfg: redisConfig{
+			addr:     env.GetString("REDIS_ADDR", "localhost:6379"),
+			username: env.GetString("REDIS_USERNAME", ""),
+			password: env.GetString("REDIS_PASSWORD", ""),
+			db:       env.GetInt("REDIS_DB", 0),
+		},
 		env:     env.GetString("ENV", "development"),
 		version: env.GetString("SERVICE_VERSION", "1.0.0"),
 		kafkaCfg: kafkaConfig{
@@ -71,6 +80,23 @@ func startApp() {
 	defer db.Close()
 	logger.Info("database connection pool established")
 
+	redisClient := redis.NewClient(&redis.Options{
+		Addr:     cfg.redisCfg.addr,
+		Username: cfg.redisCfg.username,
+		Password: cfg.redisCfg.password,
+		DB:       cfg.redisCfg.db,
+	})
+
+	defer redisClient.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	if err := redisClient.Ping(ctx).Err(); err != nil {
+		logger.Fatalf("failed to connect to Redis: %v", err)
+	} else {
+		logger.Info("Redis cache connection established")
+	}
+
 	store := store.NewStorage(db)
 
 	kafkaWriter := &kafka.Writer{
@@ -82,6 +108,7 @@ func startApp() {
 	app := &application{
 		config:      cfg,
 		store:       store,
+		redisClient: redisClient,
 		logger:      logger,
 		kafkaWriter: kafkaWriter,
 	}
