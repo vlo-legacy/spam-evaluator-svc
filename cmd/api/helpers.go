@@ -77,3 +77,14 @@ func normalizePhoneToE164(raw string) (string, error) {
 	}
 	return phonenumbers.Format(num, phonenumbers.E164), nil
 }
+
+func classifyScore(score float64) string {
+	switch {
+	case score < 0.4:
+		return "NORMAL"
+	case score < 0.6:
+		return "WARNING"
+	default:
+		return "SPAM"
+	}
+}

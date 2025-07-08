@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/segmentio/kafka-go"
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/consts"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 )
 
@@ -76,9 +77,37 @@ func (app *application) handleRecomputeScoreMessage(ctx context.Context, m kafka
 		return fmt.Errorf("recompute event validation failed: %w", err)
 	}
 
+	prevScore, err := app.store.PhoneSpamScore.GetByPhoneNumber(ctx, payload.Phone)
+	if err != nil {
+		return fmt.Errorf("get previous score failed: %w", err)
+	}
+	prevClass := classifyScore(prevScore.Score)
+
 	score, err := app.store.PhoneSpamScore.RecomputeAndUpsert(ctx, payload.Phone)
 	if err != nil {
 		return fmt.Errorf("failed to recompute score for phone %s: %w", payload.Phone, err)
+	}
+	newClass := classifyScore(score.Score)
+
+	if prevClass != newClass {
+		evt := map[string]any{
+			"phoneNumber":    score.Phone,
+			"spamScore":      score.Score,
+			"classification": newClass,
+			"updatedAt":      score.UpdatedAt,
+		}
+		b, _ := json.Marshal(evt)
+
+		err := app.kafkaWriter.WriteMessages(ctx, kafka.Message{
+			Key:   []byte(score.Phone),
+			Value: b,
+			Topic: consts.PHONE_CLASSIFICATION_CHANGED_TOPIC,
+		})
+		if err != nil {
+			app.logger.Errorw("failed to emit classification change", "err", err)
+		} else {
+			app.logger.Infow("classification changed", "phone", score.Phone, "from", prevClass, "to", newClass)
+		}
 	}
 
 	app.logger.Infof("Recomputed spam score for %s: %+v", payload.Phone, score)
