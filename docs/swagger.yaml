@@ -261,6 +261,30 @@ paths:
       summary: Get report count
       tags:
       - phoneReports
+  /v1/phone-numbers/{phone}/phone-reports/me:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves the phone report submitted by the authenticated user
+        for a given phone number.
+      parameters:
+      - description: Phone Number (E.164 format)
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.PhoneReport'
+      security:
+      - UserIDHeader: []
+      summary: Get current user's phone report
+      tags:
+      - phoneReports
   /v1/phone-numbers/{phone}/spam-score:
     get:
       consumes:

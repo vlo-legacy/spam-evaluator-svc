@@ -258,6 +258,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/phone-numbers/{phone}/phone-reports/me": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Retrieves the phone report submitted by the authenticated user for a given phone number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "phoneReports"
+                ],
+                "summary": "Get current user's phone report",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number (E.164 format)",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneReport"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/phone-numbers/{phone}/spam-score": {
             "get": {
                 "security": [

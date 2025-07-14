@@ -80,6 +80,53 @@ func (s *PhoneReportStore) Create(ctx context.Context, report *PhoneReport) erro
 	return err
 }
 
+func (s *PhoneReportStore) GetByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) (*PhoneReport, error) {
+	const query = `
+        SELECT
+            pr.id,
+            pr.phone,
+            pr.annoyance_level_id,
+            al.code,
+            al.severity,
+            pr.suggest_name,
+            pr.report_type,
+            pr.description,
+            pr.reporter_user_id,
+            pr.created_at,
+            pr.updated_at
+        FROM phone_reports pr
+        LEFT JOIN annoyance_levels al ON pr.annoyance_level_id = al.id
+        WHERE pr.phone = $1 AND pr.reporter_user_id = $2
+        LIMIT 1
+    `
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	var r PhoneReport
+	err := s.db.QueryRowContext(ctx, query, phone, userID).Scan(
+		&r.ID,
+		&r.Phone,
+		&r.AnnoyanceLevelID,
+		&r.AnnoyanceCode,
+		&r.AnnoyanceSeverity,
+		&r.SuggestName,
+		&r.ReportType,
+		&r.Description,
+		&r.ReporterUserID,
+		&r.CreatedAt,
+		&r.UpdatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("query phone report by phone and user: %w", err)
+	}
+
+	return &r, nil
+}
+
 func (s *PhoneReportStore) GetByPhoneNumber(ctx context.Context, phone string, pg PaginatedQuery) ([]PhoneReport, Metadata, error) {
 	const query = `
         SELECT

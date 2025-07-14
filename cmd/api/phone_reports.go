@@ -142,6 +142,42 @@ func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Re
 	}
 }
 
+// GetMyPhoneReport godoc
+//
+//	@Summary		Get current user's phone report
+//	@Description	Retrieves the phone report submitted by the authenticated user for a given phone number.
+//	@Tags			phoneReports
+//	@Accept			json
+//	@Produce		json
+//	@Param			phone	path		string	true	"Phone Number (E.164 format)"
+//	@Success		200		{object}	store.PhoneReport
+//	@Security		UserIDHeader
+//	@Router			/v1/phone-numbers/{phone}/phone-reports/me [get]
+func (app *application) getMyPhoneReportHandler(w http.ResponseWriter, r *http.Request) {
+	phone, err := app.getNormalizedPhoneFromPath(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+	userID := getUserIdFromContext(r)
+
+	report, err := app.store.PhoneReports.GetByPhoneAndUser(r.Context(), phone, userID)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			app.notFoundResponse(w, r, err)
+		default:
+			app.internalServerError(w, r, err)
+		}
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, report); err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+}
+
 // GetSuggestNameStatistics godoc
 //
 //	@Summary		Get suggested name statistics

@@ -22,6 +22,7 @@ type Storage struct {
 	PhoneReports interface {
 		Create(context.Context, *PhoneReport) error
 		GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]PhoneReport, Metadata, error)
+		GetByPhoneAndUser(ctx context.Context, phoneNumber string, userID uuid.UUID) (*PhoneReport, error)
 		GetSuggestNameStatistics(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]SuggestNameStat, Metadata, error)
 		GetCountByPhoneNumber(ctx context.Context, phoneNumber string) (int, error)
 	}

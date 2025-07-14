@@ -98,6 +98,7 @@ func (app *application) mount() http.Handler {
 		r.Route("/phone-numbers", func(r chi.Router) {
 			r.Route("/{phone}", func(r chi.Router) {
 				r.Get("/phone-reports", app.WithActionLog("getPhoneReports")(app.getPhoneReportsHandler))
+				r.Get("/phone-reports/me", app.WithActionLog("getMyPhoneReport")(app.getMyPhoneReportHandler))
 				r.Get("/phone-reports/count", app.WithActionLog("getPhoneReportsCount")(app.getPhoneReportsCountHandler))
 				r.Get("/suggest-name-statistics", app.WithActionLog("getSuggestNameStatistics")(app.getSuggestNameStatisticsHandler))
 				r.Post("/phone-reports", app.WithActionLog("createPhoneReport")(app.createPhoneReportHandler))
