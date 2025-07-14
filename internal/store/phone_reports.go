@@ -28,6 +28,8 @@ type PhoneReport struct {
 
 	AnnoyanceCode     *string `json:"annoyance_code,omitempty"`
 	AnnoyanceSeverity *int    `json:"annoyance_severity,omitempty"`
+
+	ReporterName *string `json:"reporter_name,omitempty"`
 }
 
 type PhoneReportStore struct {
@@ -141,9 +143,11 @@ func (s *PhoneReportStore) GetByPhoneNumber(ctx context.Context, phone string, p
             pr.description,
             pr.reporter_user_id,
             pr.created_at,
-            pr.updated_at
+            pr.updated_at,
+			u.full_name
         FROM phone_reports pr
         LEFT JOIN annoyance_levels al ON pr.annoyance_level_id = al.id
+		LEFT JOIN users u ON u.id = pr.reporter_user_id
         WHERE pr.phone = $1
         ORDER BY pr.created_at DESC
         LIMIT $2 OFFSET $3
@@ -176,6 +180,7 @@ func (s *PhoneReportStore) GetByPhoneNumber(ctx context.Context, phone string, p
 			&r.ReporterUserID,
 			&r.CreatedAt,
 			&r.UpdatedAt,
+			&r.ReporterName,
 		); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan phone report: %w", err)
 		}

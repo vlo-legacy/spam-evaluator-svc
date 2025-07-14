@@ -541,6 +541,9 @@ const docTemplate = `{
                 "report_type": {
                     "type": "string"
                 },
+                "reporter_name": {
+                    "type": "string"
+                },
                 "reporter_user_id": {
                     "type": "string"
                 },
