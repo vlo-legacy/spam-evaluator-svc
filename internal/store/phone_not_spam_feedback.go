@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -64,4 +65,40 @@ func (s *PhoneNotSpamFeedbackStore) Create(ctx context.Context, feedback *PhoneN
 	}
 
 	return nil
+}
+
+func (s *PhoneNotSpamFeedbackStore) GetByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) (*PhoneNotSpamFeedback, error) {
+	const query = `
+        SELECT
+            id,
+            phone,
+            reason,
+            description,
+            reporter_user_id,
+            created_at
+        FROM phone_not_spam_feedback
+        WHERE phone = $1 AND reporter_user_id = $2
+        LIMIT 1
+    `
+
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+
+	var f PhoneNotSpamFeedback
+	err := s.db.QueryRowContext(ctx, query, phone, userID).Scan(
+		&f.ID,
+		&f.Phone,
+		&f.Reason,
+		&f.Description,
+		&f.UserID,
+		&f.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("query phone_not_spam_feedback by phone and user: %w", err)
+	}
+
+	return &f, nil
 }

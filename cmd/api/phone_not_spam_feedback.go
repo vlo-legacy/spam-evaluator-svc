@@ -17,7 +17,7 @@ type SubmitNotSpamFeedbackPayload struct {
 //
 //	@Summary		Submit not-spam feedback
 //	@Description	Mark a phone number as not spam with reason and details
-//	@Tags			notSpamFeedBack
+//	@Tags			notSpamFeedback
 //	@Accept			json
 //	@Produce		json
 //	@Param			phone	path		string							true	"Phone Number"
@@ -67,6 +67,47 @@ func (app *application) submitNotSpamFeedbackHandler(w http.ResponseWriter, r *h
 	app.queueSpamScoreRecompute(phone)
 
 	if err := app.jsonResponse(w, http.StatusCreated, feedback); err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+}
+
+// GetMyNotSpamFeedback godoc
+//
+//	@Summary		Get current user's not-spam feedback
+//	@Description	Retrieves the not-spam feedback submitted by the authenticated user for a given phone number.
+//	@Tags			notSpamFeedback
+//	@Accept			json
+//	@Produce		json
+//	@Param			phone	path		string	true	"Phone Number (E.164 format)"
+//	@Success		200		{object}	store.PhoneNotSpamFeedback
+//	@Security		UserIDHeader
+//	@Router			/v1/phone-numbers/{phone}/not-spam-feedback/me [get]
+func (app *application) getMyNotSpamFeedbackHandler(w http.ResponseWriter, r *http.Request) {
+	phone, err := app.getNormalizedPhoneFromPath(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+	userID := getUserIdFromContext(r)
+
+	feedback, err := app.store.PhoneNotSpamFeedbacks.GetByPhoneAndUser(r.Context(), phone, userID)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			app.notFoundResponse(w, r, err)
+		default:
+			app.internalServerError(w, r, err)
+		}
+		return
+	}
+
+	if feedback == nil {
+		app.notFoundResponse(w, r, nil)
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, feedback); err != nil {
 		app.internalServerError(w, r, err)
 		return
 	}

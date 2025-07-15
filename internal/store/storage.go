@@ -44,6 +44,7 @@ type Storage struct {
 	}
 	PhoneNotSpamFeedbacks interface {
 		Create(context.Context, *PhoneNotSpamFeedback) error
+		GetByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) (*PhoneNotSpamFeedback, error)
 	}
 }
 

@@ -178,7 +178,31 @@ paths:
       - UserIDHeader: []
       summary: Submit not-spam feedback
       tags:
-      - notSpamFeedBack
+      - notSpamFeedback
+  /v1/phone-numbers/{phone}/not-spam-feedback/me:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves the not-spam feedback submitted by the authenticated
+        user for a given phone number.
+      parameters:
+      - description: Phone Number (E.164 format)
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.PhoneNotSpamFeedback'
+      security:
+      - UserIDHeader: []
+      summary: Get current user's not-spam feedback
+      tags:
+      - notSpamFeedback
   /v1/phone-numbers/{phone}/phone-reports:
     get:
       consumes:

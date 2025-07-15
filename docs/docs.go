@@ -94,7 +94,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "notSpamFeedBack"
+                    "notSpamFeedback"
                 ],
                 "summary": "Submit not-spam feedback",
                 "parameters": [
@@ -118,6 +118,43 @@ const docTemplate = `{
                 "responses": {
                     "201": {
                         "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneNotSpamFeedback"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/phone-numbers/{phone}/not-spam-feedback/me": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Retrieves the not-spam feedback submitted by the authenticated user for a given phone number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notSpamFeedback"
+                ],
+                "summary": "Get current user's not-spam feedback",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number (E.164 format)",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/store.PhoneNotSpamFeedback"
                         }

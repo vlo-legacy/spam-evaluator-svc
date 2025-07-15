@@ -102,7 +102,9 @@ func (app *application) mount() http.Handler {
 				r.Get("/phone-reports/count", app.WithActionLog("getPhoneReportsCount")(app.getPhoneReportsCountHandler))
 				r.Get("/suggest-name-statistics", app.WithActionLog("getSuggestNameStatistics")(app.getSuggestNameStatisticsHandler))
 				r.Post("/phone-reports", app.WithActionLog("createPhoneReport")(app.createPhoneReportHandler))
+
 				r.Post("/not-spam-feedback", app.WithActionLog("submitNotSpamFeedback")(app.submitNotSpamFeedbackHandler))
+				r.Get("/not-spam-feedback/me", app.WithActionLog("getMyNotSpamFeedback")(app.getMyNotSpamFeedbackHandler))
 
 				r.Post("/moderations", app.WithActionLog("submitManualModeration")(app.submitManualModerationHandler))
 				r.Get("/spam-score", app.WithActionLog("getPhoneSpamScore")(app.getPhoneSpamScoreHandler))
