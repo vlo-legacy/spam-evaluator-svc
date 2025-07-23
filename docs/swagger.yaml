@@ -28,6 +28,7 @@ definitions:
         enum:
         - spam
         - scam
+        - advertising
         - unknown
         type: string
       suggest_name:

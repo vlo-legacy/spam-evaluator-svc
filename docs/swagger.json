@@ -492,6 +492,7 @@
                     "enum": [
                         "spam",
                         "scam",
+                        "advertising",
                         "unknown"
                     ]
                 },

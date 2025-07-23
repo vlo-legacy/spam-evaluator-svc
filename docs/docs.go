@@ -502,6 +502,7 @@ const docTemplate = `{
                     "enum": [
                         "spam",
                         "scam",
+                        "advertising",
                         "unknown"
                     ]
                 },
