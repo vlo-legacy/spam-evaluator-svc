@@ -25,6 +25,7 @@ type Storage struct {
 		GetByPhoneAndUser(ctx context.Context, phoneNumber string, userID uuid.UUID) (*PhoneReport, error)
 		GetSuggestNameStatistics(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]SuggestNameStat, Metadata, error)
 		GetCountByPhoneNumber(ctx context.Context, phoneNumber string) (int, error)
+		DeleteByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) error
 	}
 	AnnoyanceLevels interface {
 		GetIDByCode(ctx context.Context, code string) (uuid.UUID, error)

@@ -195,6 +195,23 @@ func (s *PhoneReportStore) GetByPhoneNumber(ctx context.Context, phone string, p
 	return reports, metadata, nil
 }
 
+func (s *PhoneReportStore) DeleteByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) error {
+	query := `
+		DELETE FROM phone_reports
+		WHERE phone = $1 AND reporter_user_id = $2
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	_, err := s.db.ExecContext(ctx, query, phone, userID)
+	if err != nil {
+		return fmt.Errorf("failed to delete phone report by phone and user: %w", err)
+	}
+
+	return nil
+}
+
 type SuggestNameStat struct {
 	SuggestName string `json:"suggest_name"`
 	Count       int    `json:"count"`

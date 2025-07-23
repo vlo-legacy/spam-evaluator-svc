@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -45,6 +46,14 @@ func (app *application) submitNotSpamFeedbackHandler(w http.ResponseWriter, r *h
 
 	userID := getUserIdFromContext(r)
 
+	ctx := r.Context()
+
+	// Delete existing report by this user for this phone (if any)
+	if err := app.store.PhoneReports.DeleteByPhoneAndUser(ctx, phone, userID); err != nil {
+		app.internalServerError(w, r, fmt.Errorf("failed to delete existing phone report: %w", err))
+		return
+	}
+
 	feedback := &store.PhoneNotSpamFeedback{
 		ID:          uuid.New(),
 		Phone:       phone,
@@ -53,7 +62,6 @@ func (app *application) submitNotSpamFeedbackHandler(w http.ResponseWriter, r *h
 		UserID:      userID,
 	}
 
-	ctx := r.Context()
 	if err := app.store.PhoneNotSpamFeedbacks.Create(ctx, feedback); err != nil {
 		switch {
 		case errors.Is(err, store.ErrDuplicateNotSpamFeedback):
