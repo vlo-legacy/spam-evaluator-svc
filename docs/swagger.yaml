@@ -64,6 +64,8 @@ definitions:
         type: string
       reason:
         type: string
+      reporter_name:
+        type: string
       user_id:
         type: string
     type: object
@@ -152,6 +154,38 @@ paths:
       tags:
       - moderation
   /v1/phone-numbers/{phone}/not-spam-feedback:
+    get:
+      consumes:
+      - application/json
+      description: Fetches all not spam feedback for a given phone number
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      - description: Page
+        in: query
+        name: page
+        type: integer
+      - description: PageSize
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/store.PhoneNotSpamFeedback'
+            type: array
+      security:
+      - UserIDHeader: []
+      summary: Fetch phone not spam feedback
+      tags:
+      - notSpamFeedback
     post:
       consumes:
       - application/json

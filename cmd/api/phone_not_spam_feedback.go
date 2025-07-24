@@ -80,6 +80,55 @@ func (app *application) submitNotSpamFeedbackHandler(w http.ResponseWriter, r *h
 	}
 }
 
+// GetNotSpamFeedback godoc
+//
+//	@Summary		Fetch phone not spam feedback
+//	@Description	Fetches all not spam feedback for a given phone number
+//	@Tags			notSpamFeedback
+//	@Accept			json
+//	@Produce		json
+//	@Param			phone		path	string	true	"Phone Number"
+//	@Param			page		query	int		false	"Page"
+//	@Param			pageSize	query	int		false	"PageSize"
+//	@Success		200			{array}	store.PhoneNotSpamFeedback
+//	@Security		UserIDHeader
+//	@Router			/v1/phone-numbers/{phone}/not-spam-feedback [get]
+func (app *application) getNotSpamFeedbackHandler(w http.ResponseWriter, r *http.Request) {
+	phone, err := app.getNormalizedPhoneFromPath(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	pg := store.PaginatedQuery{
+		PageSize: 20,
+		Page:     1,
+	}
+
+	pg, err = pg.Parse(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	if err := Validate.Struct(pg); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	ctx := r.Context()
+
+	reports, metadata, err := app.store.PhoneNotSpamFeedbacks.GetByPhoneNumber(ctx, phone, pg)
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponseWithMetadata(w, http.StatusOK, reports, metadata); err != nil {
+		app.internalServerError(w, r, err)
+	}
+}
+
 // GetMyNotSpamFeedback godoc
 //
 //	@Summary		Get current user's not-spam feedback

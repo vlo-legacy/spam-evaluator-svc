@@ -46,6 +46,7 @@ type Storage struct {
 	PhoneNotSpamFeedbacks interface {
 		Create(context.Context, *PhoneNotSpamFeedback) error
 		GetByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) (*PhoneNotSpamFeedback, error)
+		GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]PhoneNotSpamFeedback, Metadata, error)
 	}
 }
 

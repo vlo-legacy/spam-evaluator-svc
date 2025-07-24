@@ -16,12 +16,13 @@ var (
 )
 
 type PhoneNotSpamFeedback struct {
-	ID          uuid.UUID `json:"id"`
-	Phone       string    `json:"phone"`
-	Reason      string    `json:"reason"`
-	Description string    `json:"description"`
-	UserID      uuid.UUID `json:"user_id"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID           uuid.UUID `json:"id"`
+	Phone        string    `json:"phone"`
+	Reason       string    `json:"reason"`
+	Description  string    `json:"description"`
+	UserID       uuid.UUID `json:"user_id"`
+	CreatedAt    time.Time `json:"created_at"`
+	ReporterName *string   `json:"reporter_name,omitempty"`
 }
 
 type PhoneNotSpamFeedbackStore struct {
@@ -101,4 +102,59 @@ func (s *PhoneNotSpamFeedbackStore) GetByPhoneAndUser(ctx context.Context, phone
 	}
 
 	return &f, nil
+}
+
+func (s *PhoneNotSpamFeedbackStore) GetByPhoneNumber(ctx context.Context, phone string, pg PaginatedQuery) ([]PhoneNotSpamFeedback, Metadata, error) {
+	const query = `
+        SELECT
+            count(*) OVER(),
+            f.id,
+            f.phone,
+            f.reason,
+            f.description,
+            f.reporter_user_id,
+            f.created_at,
+            u.full_name
+        FROM phone_not_spam_feedback f
+        LEFT JOIN users u ON u.id = f.reporter_user_id
+        WHERE f.phone = $1
+        ORDER BY f.created_at DESC
+        LIMIT $2 OFFSET $3
+    `
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query, phone, pg.limit(), pg.offset())
+	if err != nil {
+		return nil, Metadata{}, fmt.Errorf("query phone_not_spam_feedback with user: %w", err)
+	}
+	defer rows.Close()
+
+	var totalRecords int
+	feedbacks := []PhoneNotSpamFeedback{}
+
+	for rows.Next() {
+		var f PhoneNotSpamFeedback
+		if err := rows.Scan(
+			&totalRecords,
+			&f.ID,
+			&f.Phone,
+			&f.Reason,
+			&f.Description,
+			&f.UserID,
+			&f.CreatedAt,
+			&f.ReporterName,
+		); err != nil {
+			return nil, Metadata{}, fmt.Errorf("scan phone_not_spam_feedback with user: %w", err)
+		}
+		feedbacks = append(feedbacks, f)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, Metadata{}, fmt.Errorf("rows error: %w", err)
+	}
+
+	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
+	return feedbacks, metadata, nil
 }
