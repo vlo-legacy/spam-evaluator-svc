@@ -29,7 +29,6 @@ definitions:
         - spam
         - scam
         - advertising
-        - unknown
         type: string
       suggest_name:
         maxLength: 50

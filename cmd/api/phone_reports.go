@@ -13,7 +13,7 @@ import (
 type CreatePhoneReportPayload struct {
 	AnnoyanceCode string `json:"annoyance_code" validate:"omitempty,oneof=not_desired tired annoying extremely_upset"`
 	SuggestName   string `json:"suggest_name" validate:"required,max=50"`
-	ReportType    string `json:"report_type" validate:"required,oneof=spam scam advertising unknown"`
+	ReportType    string `json:"report_type" validate:"required,oneof=spam scam advertising"`
 	Description   string `json:"description" validate:"max=1000"`
 }
 

@@ -552,8 +552,7 @@ const docTemplate = `{
                     "enum": [
                         "spam",
                         "scam",
-                        "advertising",
-                        "unknown"
+                        "advertising"
                     ]
                 },
                 "suggest_name": {
