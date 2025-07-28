@@ -89,27 +89,44 @@ func (app *application) handleRecomputeScoreMessage(ctx context.Context, m kafka
 	}
 	newClass := classifyScore(score.Score)
 
-	if prevClass != newClass {
-		evt := map[string]any{
-			"phoneNumber":    score.Phone,
-			"spamScore":      score.Score,
-			"classification": newClass,
-			"updatedAt":      score.UpdatedAt,
-		}
-		b, _ := json.Marshal(evt)
+	app.logger.Infof("Recomputed spam score for %s: %+v", payload.Phone, score)
 
-		err := app.kafkaWriter.WriteMessages(ctx, kafka.Message{
-			Key:   []byte(score.Phone),
-			Value: b,
-			Topic: consts.PHONE_CLASSIFICATION_CHANGED_TOPIC,
-		})
-		if err != nil {
-			app.logger.Errorw("failed to emit classification change", "err", err)
-		} else {
-			app.logger.Infow("classification changed", "phone", score.Phone, "from", prevClass, "to", newClass)
-		}
+	if prevClass == newClass {
+		return nil
 	}
 
-	app.logger.Infof("Recomputed spam score for %s: %+v", payload.Phone, score)
+	hasManualLabel, err := app.store.SpamModerations.Exists(ctx, payload.Phone)
+	if err != nil {
+		return fmt.Errorf("failed to check for existing label: %w", err)
+	}
+	if hasManualLabel {
+		app.logger.Infof("Already have a manual label for %s", payload.Phone)
+		return nil
+	}
+
+	evt := map[string]any{
+		"phoneNumber":    score.Phone,
+		"spamScore":      score.Score,
+		"classification": newClass,
+		"updatedAt":      score.UpdatedAt,
+	}
+	b, _ := json.Marshal(evt)
+
+	err = app.kafkaWriter.WriteMessages(ctx, kafka.Message{
+		Key:   []byte(score.Phone),
+		Value: b,
+		Topic: consts.PHONE_CLASSIFICATION_CHANGED_TOPIC,
+	})
+	if err != nil {
+		app.logger.Errorw("failed to emit classification change", "err", err)
+	} else {
+		app.logger.Infow("classification changed", "phone", score.Phone, "from", prevClass, "to", newClass)
+	}
+
+	return nil
+}
+
+func (app *application) handleKafkaMessage(ctx context.Context, m kafka.Message) error {
+	app.logger.Infof("message at offset %d: %s = %s", m.Offset, string(m.Key), string(m.Value))
 	return nil
 }

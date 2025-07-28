@@ -1,15 +1,19 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/segmentio/kafka-go"
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/consts"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 )
 
 type CreateModerationPayload struct {
-	Label string  `json:"label" validate:"required,oneof=spam not_spam"`
+	Label string  `json:"label" validate:"required,oneof=NORMAL WARNING SPAM UNKNOWN SCAM"`
 	Note  *string `json:"note,omitempty" validate:"omitempty,max=1000"`
 }
 
@@ -60,8 +64,44 @@ func (app *application) submitManualModerationHandler(w http.ResponseWriter, r *
 		return
 	}
 
+	app.background(func() {
+		app.emitManualLabel(moderation)
+	})
+
 	if err := app.jsonResponse(w, http.StatusCreated, moderation); err != nil {
 		app.internalServerError(w, r, err)
 		return
+	}
+}
+
+func (app *application) emitManualLabel(moderation *store.SpamModeration) {
+	bgCtx := context.Background()
+
+	spamScore, err := app.store.PhoneSpamScore.GetByPhoneNumber(bgCtx, moderation.Phone)
+	if err != nil {
+		app.logger.Error("Failed to get spam score in background task", "err", err, "phone", moderation.Phone)
+		return
+	}
+
+	evt := map[string]any{
+		"phoneNumber":    moderation.Phone,
+		"spamScore":      spamScore.Score,
+		"classification": moderation.Label,
+		"updatedAt":      spamScore.UpdatedAt,
+	}
+
+	b, err := json.Marshal(evt)
+	if err != nil {
+		app.logger.Error("Failed to marshal classification event", "err", err, "event", evt)
+		return
+	}
+
+	err = app.kafkaWriter.WriteMessages(bgCtx, kafka.Message{
+		Key:   []byte(moderation.Phone),
+		Value: b,
+		Topic: consts.PHONE_CLASSIFICATION_CHANGED_TOPIC,
+	})
+	if err != nil {
+		app.logger.Error("Failed to publish kafka message", "err", err, "topic", consts.PHONE_CLASSIFICATION_CHANGED_TOPIC)
 	}
 }

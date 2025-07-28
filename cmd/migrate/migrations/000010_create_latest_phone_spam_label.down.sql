@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS latest_phone_spam_label;

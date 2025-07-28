@@ -42,6 +42,7 @@ type Storage struct {
 	}
 	SpamModerations interface {
 		Create(context.Context, *SpamModeration) error
+		Exists(ctx context.Context, phone string) (bool, error)
 	}
 	PhoneNotSpamFeedbacks interface {
 		Create(context.Context, *PhoneNotSpamFeedback) error
