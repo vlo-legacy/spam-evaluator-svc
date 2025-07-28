@@ -43,6 +43,7 @@ type Storage struct {
 	SpamModerations interface {
 		Create(context.Context, *SpamModeration) error
 		Exists(ctx context.Context, phone string) (bool, error)
+		GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]SpamModeration, Metadata, error)
 	}
 	PhoneNotSpamFeedbacks interface {
 		Create(context.Context, *PhoneNotSpamFeedback) error

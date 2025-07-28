@@ -74,6 +74,55 @@ func (app *application) submitManualModerationHandler(w http.ResponseWriter, r *
 	}
 }
 
+// GetManualModerations godoc
+//
+//	@Summary		Fetch manual spam moderation history
+//	@Description	Fetches all manual spam moderation actions for a given phone number
+//	@Tags			moderation
+//	@Accept			json
+//	@Produce		json
+//	@Param			phone		path	string	true	"Phone Number"
+//	@Param			page		query	int		false	"Page"
+//	@Param			pageSize	query	int		false	"PageSize"
+//	@Success		200			{array}	store.SpamModeration
+//	@Security		UserIDHeader
+//	@Router			/v1/phone-numbers/{phone}/moderations [get]
+func (app *application) getManualModerationHandler(w http.ResponseWriter, r *http.Request) {
+	phone, err := app.getNormalizedPhoneFromPath(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	pg := store.PaginatedQuery{
+		PageSize: 20,
+		Page:     1,
+	}
+
+	pg, err = pg.Parse(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	if err := Validate.Struct(pg); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	ctx := r.Context()
+
+	moderations, metadata, err := app.store.SpamModerations.GetByPhoneNumber(ctx, phone, pg)
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponseWithMetadata(w, http.StatusOK, moderations, metadata); err != nil {
+		app.internalServerError(w, r, err)
+	}
+}
+
 func (app *application) emitManualLabel(moderation *store.SpamModeration) {
 	bgCtx := context.Background()
 

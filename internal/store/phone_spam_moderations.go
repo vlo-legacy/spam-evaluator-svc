@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -134,4 +135,56 @@ func (s *SpamModerationStore) Exists(ctx context.Context, phone string) (bool, e
 		return false, err
 	}
 	return true, nil
+}
+
+func (s *SpamModerationStore) GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]SpamModeration, Metadata, error) {
+	const query = `
+        SELECT
+            count(*) OVER(),
+            id,
+            phone,
+            label,
+            note,
+            moderator_id,
+            created_at
+        FROM phone_spam_moderations
+        WHERE phone = $1
+        ORDER BY created_at DESC
+        LIMIT $2 OFFSET $3
+    `
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query, phoneNumber, pg.limit(), pg.offset())
+	if err != nil {
+		return nil, Metadata{}, fmt.Errorf("query phone_spam_moderations: %w", err)
+	}
+	defer rows.Close()
+
+	var totalRecords int
+	moderations := []SpamModeration{}
+
+	for rows.Next() {
+		var m SpamModeration
+		if err := rows.Scan(
+			&totalRecords,
+			&m.ID,
+			&m.Phone,
+			&m.Label,
+			&m.Note,
+			&m.ModeratorID,
+			&m.CreatedAt,
+		); err != nil {
+			return nil, Metadata{}, fmt.Errorf("scan phone_spam_moderations: %w", err)
+		}
+		moderations = append(moderations, m)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, Metadata{}, fmt.Errorf("rows error: %w", err)
+	}
+
+	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
+	return moderations, metadata, nil
 }

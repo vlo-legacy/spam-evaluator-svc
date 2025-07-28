@@ -108,6 +108,8 @@ func (app *application) mount() http.Handler {
 				r.Get("/not-spam-feedback", app.WithActionLog("getNotSpamFeedback")(app.getNotSpamFeedbackHandler))
 
 				r.Post("/moderations", app.WithActionLog("submitManualModeration")(app.submitManualModerationHandler))
+				r.Get("/moderations", app.WithActionLog("getManualModeration")(app.getManualModerationHandler))
+
 				r.Get("/spam-score", app.WithActionLog("getPhoneSpamScore")(app.getPhoneSpamScoreHandler))
 				r.Put("/spam-score", app.WithActionLog("recomputePhoneSpamScore")(app.recomputePhoneSpamScoreHandler))
 			})

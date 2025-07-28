@@ -3,8 +3,11 @@ definitions:
     properties:
       label:
         enum:
-        - spam
-        - not_spam
+        - NORMAL
+        - WARNING
+        - SPAM
+        - UNKNOWN
+        - SCAM
         type: string
       note:
         maxLength: 1000
@@ -100,6 +103,21 @@ definitions:
       updatedAt:
         type: string
     type: object
+  store.SpamModeration:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      label:
+        type: string
+      moderatorId:
+        type: string
+      note:
+        type: string
+      phone:
+        type: string
+    type: object
   store.SuggestNameStat:
     properties:
       count:
@@ -125,6 +143,38 @@ paths:
       tags:
       - ops
   /v1/phone-numbers/{phone}/moderations:
+    get:
+      consumes:
+      - application/json
+      description: Fetches all manual spam moderation actions for a given phone number
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      - description: Page
+        in: query
+        name: page
+        type: integer
+      - description: PageSize
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/store.SpamModeration'
+            type: array
+      security:
+      - UserIDHeader: []
+      summary: Fetch manual spam moderation history
+      tags:
+      - moderation
     post:
       consumes:
       - application/json
