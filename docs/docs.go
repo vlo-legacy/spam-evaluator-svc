@@ -35,6 +35,34 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/cms/phone-reports/statistics": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Returns total number of reports and a breakdown by report type. Restricted to moderator use only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get report statistics (Moderator only)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.ReportStatistics"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/phone-numbers/{phone}/moderations": {
             "get": {
                 "security": [
@@ -705,6 +733,31 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "store.ReportStatistics": {
+            "type": "object",
+            "properties": {
+                "by_type": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/store.ReportTypeStat"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "store.ReportTypeStat": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "report_type": {
                     "type": "string"
                 }
             }

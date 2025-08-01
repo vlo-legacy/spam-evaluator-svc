@@ -273,3 +273,60 @@ func (s *PhoneReportStore) GetCountByPhoneNumber(ctx context.Context, phone stri
 
 	return count, nil
 }
+
+type ReportTypeStat struct {
+	ReportType string `json:"report_type"`
+	Count      int    `json:"count"`
+}
+
+type ReportStatistics struct {
+	Total  int              `json:"total"`
+	ByType []ReportTypeStat `json:"by_type"`
+}
+
+func (s *PhoneReportStore) GetReportStatistics(ctx context.Context) (ReportStatistics, error) {
+	const query = `
+		WITH per_type AS (
+			SELECT report_type, COUNT(*) AS count
+			FROM phone_reports
+			GROUP BY report_type
+		),
+		total AS (
+			SELECT COUNT(*) AS total FROM phone_reports
+		)
+		SELECT report_type, count FROM per_type
+		UNION ALL
+		SELECT 'all' AS report_type, total AS count FROM total
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query)
+	if err != nil {
+		return ReportStatistics{}, fmt.Errorf("query report statistics: %w", err)
+	}
+	defer rows.Close()
+
+	var stats ReportStatistics
+	stats.ByType = []ReportTypeStat{}
+
+	for rows.Next() {
+		var stat ReportTypeStat
+		if err := rows.Scan(&stat.ReportType, &stat.Count); err != nil {
+			return ReportStatistics{}, fmt.Errorf("scan report stat: %w", err)
+		}
+
+		if stat.ReportType == "all" {
+			stats.Total = stat.Count
+		} else {
+			stats.ByType = append(stats.ByType, stat)
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return ReportStatistics{}, fmt.Errorf("rows error: %w", err)
+	}
+
+	return stats, nil
+}

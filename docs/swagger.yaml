@@ -103,6 +103,22 @@ definitions:
       updatedAt:
         type: string
     type: object
+  store.ReportStatistics:
+    properties:
+      by_type:
+        items:
+          $ref: '#/definitions/store.ReportTypeStat'
+        type: array
+      total:
+        type: integer
+    type: object
+  store.ReportTypeStat:
+    properties:
+      count:
+        type: integer
+      report_type:
+        type: string
+    type: object
   store.SpamModeration:
     properties:
       createdAt:
@@ -142,6 +158,24 @@ paths:
       summary: Healthcheck
       tags:
       - ops
+  /v1/cms/phone-reports/statistics:
+    get:
+      consumes:
+      - application/json
+      description: Returns total number of reports and a breakdown by report type.
+        Restricted to moderator use only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.ReportStatistics'
+      security:
+      - UserIDHeader: []
+      summary: Get report statistics (Moderator only)
+      tags:
+      - cms
   /v1/phone-numbers/{phone}/moderations:
     get:
       consumes:

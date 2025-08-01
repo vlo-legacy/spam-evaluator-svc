@@ -114,6 +114,8 @@ func (app *application) mount() http.Handler {
 				r.Put("/spam-score", app.WithActionLog("recomputePhoneSpamScore")(app.recomputePhoneSpamScoreHandler))
 			})
 		})
+
+		r.Get("/cms/phone-reports/statistics", app.WithActionLog("getReportStatistics")(app.getReportStatisticsHandler))
 	})
 
 	return r
