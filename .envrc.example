@@ -6,3 +6,6 @@ export REDIS_DB=0
 export REDIS_USERNAME=
 export REDIS_PASSWORD=
 export KAFKA_BROKERS=localhost:9092
+export DB_MAX_OPEN_CONNS=30
+export DB_MAX_IDLE_CONNS=30
+export DB_MAX_IDLE_TIME=15m
