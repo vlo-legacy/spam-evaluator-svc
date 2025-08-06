@@ -51,6 +51,7 @@ func startApp() {
 			maxOpenConns: env.GetInt("DB_MAX_OPEN_CONNS", 30),
 			maxIdleConns: env.GetInt("DB_MAX_IDLE_CONNS", 30),
 			maxIdleTime:  env.GetString("DB_MAX_IDLE_TIME", "15m"),
+			maxLifetime:  env.GetString("DB_MAX_LIFETIME", "0m"),
 		},
 		redisCfg: redisConfig{
 			addr:     env.GetString("REDIS_ADDR", "localhost:6379"),
@@ -73,6 +74,7 @@ func startApp() {
 		cfg.db.maxOpenConns,
 		cfg.db.maxIdleConns,
 		cfg.db.maxIdleTime,
+		cfg.db.maxLifetime,
 	)
 	if err != nil {
 		logger.Fatal(err)

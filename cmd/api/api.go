@@ -56,6 +56,7 @@ type dbConfig struct {
 	maxOpenConns int
 	maxIdleConns int
 	maxIdleTime  string
+	maxLifetime  string
 }
 
 type kafkaConfig struct {
