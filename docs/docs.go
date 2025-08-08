@@ -35,14 +35,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/phone-reports/statistics": {
+        "/v1/cms/phone-numbers/{phone}/moderations": {
             "get": {
                 "security": [
                     {
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Returns total number of reports and a breakdown by report type. Restricted to moderator use only.",
+                "description": "Fetches all manual spam moderation actions for a given phone number (CMS - moderator only)",
                 "consumes": [
                     "application/json"
                 ],
@@ -51,34 +51,6 @@ const docTemplate = `{
                 ],
                 "tags": [
                     "cms"
-                ],
-                "summary": "Get report statistics (Moderator only)",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/store.ReportStatistics"
-                        }
-                    }
-                }
-            }
-        },
-        "/v1/phone-numbers/{phone}/moderations": {
-            "get": {
-                "security": [
-                    {
-                        "UserIDHeader": []
-                    }
-                ],
-                "description": "Fetches all manual spam moderation actions for a given phone number",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "moderation"
                 ],
                 "summary": "Fetch manual spam moderation history",
                 "parameters": [
@@ -120,7 +92,7 @@ const docTemplate = `{
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Manually mark a phone number as spam or not spam (moderator only)",
+                "description": "Manually mark a phone number as spam or not spam (CMS - moderator only)",
                 "consumes": [
                     "application/json"
                 ],
@@ -128,7 +100,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "moderation"
+                    "cms"
                 ],
                 "summary": "Submit a manual moderation decision",
                 "parameters": [
@@ -153,6 +125,106 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {}
+                    }
+                }
+            }
+        },
+        "/v1/cms/phone-numbers/{phone}/spam-score": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Retrieve the computed spam score (0 to 1) for a given phone number (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get phone spam score",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone number in E.164 format",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneSpamScore"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Manually trigger recomputation of the spam score (0 to 1) for a phone number based on recent reports, searches, calls, and feedback (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Recompute phone spam score",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone number in E.164 format",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneSpamScore"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/cms/phone-reports/statistics": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Returns total number of reports and a breakdown by report type. Restricted to moderator use only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get report statistics (Moderator only)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.ReportStatistics"
+                        }
                     }
                 }
             }
@@ -455,78 +527,6 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/store.PhoneReport"
-                        }
-                    }
-                }
-            }
-        },
-        "/v1/phone-numbers/{phone}/spam-score": {
-            "get": {
-                "security": [
-                    {
-                        "UserIDHeader": []
-                    }
-                ],
-                "description": "Retrieve the computed spam score (0 to 1) for a given phone number",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "PhoneSpamScore"
-                ],
-                "summary": "Get phone spam score",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Phone number in E.164 format",
-                        "name": "phone",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/store.PhoneSpamScore"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "security": [
-                    {
-                        "UserIDHeader": []
-                    }
-                ],
-                "description": "Manually trigger recomputation of the spam score (0 to 1) for a phone number based on recent reports, searches, calls, and feedback.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "PhoneSpamScore"
-                ],
-                "summary": "Recompute phone spam score",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Phone number in E.164 format",
-                        "name": "phone",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/store.PhoneSpamScore"
                         }
                     }
                 }

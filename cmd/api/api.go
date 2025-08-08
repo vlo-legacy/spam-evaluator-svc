@@ -107,16 +107,21 @@ func (app *application) mount() http.Handler {
 				r.Post("/not-spam-feedback", app.WithActionLog("submitNotSpamFeedback")(app.submitNotSpamFeedbackHandler))
 				r.Get("/not-spam-feedback/me", app.WithActionLog("getMyNotSpamFeedback")(app.getMyNotSpamFeedbackHandler))
 				r.Get("/not-spam-feedback", app.WithActionLog("getNotSpamFeedback")(app.getNotSpamFeedbackHandler))
+			})
+		})
 
+		// Moderator-only endpoints
+		r.Route("/cms", func(r chi.Router) {
+			r.Route("/phone-numbers/{phone}", func(r chi.Router) {
 				r.Post("/moderations", app.WithActionLog("submitManualModeration")(app.submitManualModerationHandler))
 				r.Get("/moderations", app.WithActionLog("getManualModeration")(app.getManualModerationHandler))
 
 				r.Get("/spam-score", app.WithActionLog("getPhoneSpamScore")(app.getPhoneSpamScoreHandler))
 				r.Put("/spam-score", app.WithActionLog("recomputePhoneSpamScore")(app.recomputePhoneSpamScoreHandler))
 			})
-		})
 
-		r.Get("/cms/phone-reports/statistics", app.WithActionLog("getReportStatistics")(app.getReportStatisticsHandler))
+			r.Get("/phone-reports/statistics", app.WithActionLog("getReportStatistics")(app.getReportStatisticsHandler))
+		})
 	})
 
 	return r

@@ -10,14 +10,14 @@ import (
 // GetPhoneSpamScore godoc
 //
 //	@Summary		Get phone spam score
-//	@Description	Retrieve the computed spam score (0 to 1) for a given phone number
-//	@Tags			PhoneSpamScore
+//	@Description	Retrieve the computed spam score (0 to 1) for a given phone number (CMS - moderator only)
+//	@Tags			cms
 //	@Accept			json
 //	@Produce		json
 //	@Param			phone	path		string	true	"Phone number in E.164 format"
 //	@Success		200		{object}	store.PhoneSpamScore
 //	@Security		UserIDHeader
-//	@Router			/v1/phone-numbers/{phone}/spam-score [get]
+//	@Router			/v1/cms/phone-numbers/{phone}/spam-score [get]
 func (app *application) getPhoneSpamScoreHandler(w http.ResponseWriter, r *http.Request) {
 	phone, err := app.getNormalizedPhoneFromPath(r)
 	if err != nil {
@@ -46,14 +46,14 @@ func (app *application) getPhoneSpamScoreHandler(w http.ResponseWriter, r *http.
 // RecomputePhoneSpamScore godoc
 //
 //	@Summary		Recompute phone spam score
-//	@Description	Manually trigger recomputation of the spam score (0 to 1) for a phone number based on recent reports, searches, calls, and feedback.
-//	@Tags			PhoneSpamScore
+//	@Description	Manually trigger recomputation of the spam score (0 to 1) for a phone number based on recent reports, searches, calls, and feedback (CMS - moderator only)
+//	@Tags			cms
 //	@Accept			json
 //	@Produce		json
 //	@Param			phone	path		string	true	"Phone number in E.164 format"
 //	@Success		200		{object}	store.PhoneSpamScore
 //	@Security		UserIDHeader
-//	@Router			/v1/phone-numbers/{phone}/spam-score [put]
+//	@Router			/v1/cms/phone-numbers/{phone}/spam-score [put]
 func (app *application) recomputePhoneSpamScoreHandler(w http.ResponseWriter, r *http.Request) {
 	phone, err := app.getNormalizedPhoneFromPath(r)
 	if err != nil {

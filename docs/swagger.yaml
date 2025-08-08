@@ -158,29 +158,12 @@ paths:
       summary: Healthcheck
       tags:
       - ops
-  /v1/cms/phone-reports/statistics:
-    get:
-      consumes:
-      - application/json
-      description: Returns total number of reports and a breakdown by report type.
-        Restricted to moderator use only.
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/store.ReportStatistics'
-      security:
-      - UserIDHeader: []
-      summary: Get report statistics (Moderator only)
-      tags:
-      - cms
-  /v1/phone-numbers/{phone}/moderations:
+  /v1/cms/phone-numbers/{phone}/moderations:
     get:
       consumes:
       - application/json
       description: Fetches all manual spam moderation actions for a given phone number
+        (CMS - moderator only)
       parameters:
       - description: Phone Number
         in: path
@@ -208,11 +191,12 @@ paths:
       - UserIDHeader: []
       summary: Fetch manual spam moderation history
       tags:
-      - moderation
+      - cms
     post:
       consumes:
       - application/json
-      description: Manually mark a phone number as spam or not spam (moderator only)
+      description: Manually mark a phone number as spam or not spam (CMS - moderator
+        only)
       parameters:
       - description: Phone Number
         in: path
@@ -235,7 +219,73 @@ paths:
       - UserIDHeader: []
       summary: Submit a manual moderation decision
       tags:
-      - moderation
+      - cms
+  /v1/cms/phone-numbers/{phone}/spam-score:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve the computed spam score (0 to 1) for a given phone number
+        (CMS - moderator only)
+      parameters:
+      - description: Phone number in E.164 format
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.PhoneSpamScore'
+      security:
+      - UserIDHeader: []
+      summary: Get phone spam score
+      tags:
+      - cms
+    put:
+      consumes:
+      - application/json
+      description: Manually trigger recomputation of the spam score (0 to 1) for a
+        phone number based on recent reports, searches, calls, and feedback (CMS -
+        moderator only)
+      parameters:
+      - description: Phone number in E.164 format
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.PhoneSpamScore'
+      security:
+      - UserIDHeader: []
+      summary: Recompute phone spam score
+      tags:
+      - cms
+  /v1/cms/phone-reports/statistics:
+    get:
+      consumes:
+      - application/json
+      description: Returns total number of reports and a breakdown by report type.
+        Restricted to moderator use only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.ReportStatistics'
+      security:
+      - UserIDHeader: []
+      summary: Get report statistics (Moderator only)
+      tags:
+      - cms
   /v1/phone-numbers/{phone}/not-spam-feedback:
     get:
       consumes:
@@ -429,52 +479,6 @@ paths:
       summary: Get current user's phone report
       tags:
       - phoneReports
-  /v1/phone-numbers/{phone}/spam-score:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve the computed spam score (0 to 1) for a given phone number
-      parameters:
-      - description: Phone number in E.164 format
-        in: path
-        name: phone
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/store.PhoneSpamScore'
-      security:
-      - UserIDHeader: []
-      summary: Get phone spam score
-      tags:
-      - PhoneSpamScore
-    put:
-      consumes:
-      - application/json
-      description: Manually trigger recomputation of the spam score (0 to 1) for a
-        phone number based on recent reports, searches, calls, and feedback.
-      parameters:
-      - description: Phone number in E.164 format
-        in: path
-        name: phone
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/store.PhoneSpamScore'
-      security:
-      - UserIDHeader: []
-      summary: Recompute phone spam score
-      tags:
-      - PhoneSpamScore
   /v1/phone-numbers/{phone}/suggest-name-statistics:
     get:
       consumes:

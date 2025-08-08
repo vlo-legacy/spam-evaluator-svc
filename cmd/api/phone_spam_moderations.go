@@ -20,15 +20,15 @@ type CreateModerationPayload struct {
 // SubmitManualModeration godoc
 //
 //	@Summary		Submit a manual moderation decision
-//	@Description	Manually mark a phone number as spam or not spam (moderator only)
-//	@Tags			moderation
+//	@Description	Manually mark a phone number as spam or not spam (CMS - moderator only)
+//	@Tags			cms
 //	@Accept			json
 //	@Produce		json
 //	@Param			phone	path		string					true	"Phone Number"
 //	@Param			payload	body		CreateModerationPayload	true	"Moderation decision payload"
 //	@Success		201		{object}	any
 //	@Security		UserIDHeader
-//	@Router			/v1/phone-numbers/{phone}/moderations [post]
+//	@Router			/v1/cms/phone-numbers/{phone}/moderations [post]
 func (app *application) submitManualModerationHandler(w http.ResponseWriter, r *http.Request) {
 	phone, err := app.getNormalizedPhoneFromPath(r)
 	if err != nil {
@@ -77,8 +77,8 @@ func (app *application) submitManualModerationHandler(w http.ResponseWriter, r *
 // GetManualModerations godoc
 //
 //	@Summary		Fetch manual spam moderation history
-//	@Description	Fetches all manual spam moderation actions for a given phone number
-//	@Tags			moderation
+//	@Description	Fetches all manual spam moderation actions for a given phone number (CMS - moderator only)
+//	@Tags			cms
 //	@Accept			json
 //	@Produce		json
 //	@Param			phone		path	string	true	"Phone Number"
@@ -86,7 +86,7 @@ func (app *application) submitManualModerationHandler(w http.ResponseWriter, r *
 //	@Param			pageSize	query	int		false	"PageSize"
 //	@Success		200			{array}	store.SpamModeration
 //	@Security		UserIDHeader
-//	@Router			/v1/phone-numbers/{phone}/moderations [get]
+//	@Router			/v1/cms/phone-numbers/{phone}/moderations [get]
 func (app *application) getManualModerationHandler(w http.ResponseWriter, r *http.Request) {
 	phone, err := app.getNormalizedPhoneFromPath(r)
 	if err != nil {
