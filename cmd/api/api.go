@@ -19,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/go-redis/redis/v8"
 	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
@@ -30,6 +31,7 @@ type application struct {
 	store       store.Storage
 	logger      *zap.SugaredLogger
 	wg          sync.WaitGroup
+	redisClient *redis.Client
 	kafkaWriter *kafka.Writer
 }
 
@@ -38,7 +40,15 @@ type config struct {
 	db       dbConfig
 	env      string
 	version  string
+	redisCfg redisConfig
 	kafkaCfg kafkaConfig
+}
+
+type redisConfig struct {
+	addr     string
+	username string
+	password string
+	db       int
 }
 
 type dbConfig struct {
@@ -46,6 +56,7 @@ type dbConfig struct {
 	maxOpenConns int
 	maxIdleConns int
 	maxIdleTime  string
+	maxLifetime  string
 }
 
 type kafkaConfig struct {
@@ -88,10 +99,28 @@ func (app *application) mount() http.Handler {
 		r.Route("/phone-numbers", func(r chi.Router) {
 			r.Route("/{phone}", func(r chi.Router) {
 				r.Get("/phone-reports", app.WithActionLog("getPhoneReports")(app.getPhoneReportsHandler))
+				r.Get("/phone-reports/me", app.WithActionLog("getMyPhoneReport")(app.getMyPhoneReportHandler))
 				r.Get("/phone-reports/count", app.WithActionLog("getPhoneReportsCount")(app.getPhoneReportsCountHandler))
 				r.Get("/suggest-name-statistics", app.WithActionLog("getSuggestNameStatistics")(app.getSuggestNameStatisticsHandler))
 				r.Post("/phone-reports", app.WithActionLog("createPhoneReport")(app.createPhoneReportHandler))
+
+				r.Post("/not-spam-feedback", app.WithActionLog("submitNotSpamFeedback")(app.submitNotSpamFeedbackHandler))
+				r.Get("/not-spam-feedback/me", app.WithActionLog("getMyNotSpamFeedback")(app.getMyNotSpamFeedbackHandler))
+				r.Get("/not-spam-feedback", app.WithActionLog("getNotSpamFeedback")(app.getNotSpamFeedbackHandler))
 			})
+		})
+
+		// Moderator-only endpoints
+		r.Route("/cms", func(r chi.Router) {
+			r.Route("/phone-numbers/{phone}", func(r chi.Router) {
+				r.Post("/moderations", app.WithActionLog("submitManualModeration")(app.submitManualModerationHandler))
+				r.Get("/moderations", app.WithActionLog("getManualModeration")(app.getManualModerationHandler))
+
+				r.Get("/spam-score", app.WithActionLog("getPhoneSpamScore")(app.getPhoneSpamScoreHandler))
+				r.Put("/spam-score", app.WithActionLog("recomputePhoneSpamScore")(app.recomputePhoneSpamScoreHandler))
+			})
+
+			r.Get("/phone-reports/statistics", app.WithActionLog("getReportStatistics")(app.getReportStatisticsHandler))
 		})
 	})
 
@@ -165,7 +194,10 @@ func (app *application) handleShutdown(srv *http.Server, cancel context.CancelFu
 }
 
 func (app *application) startKafkaConsumers(ctx context.Context) {
-	topicHandlers := map[string]func(context.Context, kafka.Message) error{}
+	topicHandlers := map[string]func(context.Context, kafka.Message) error{
+		consts.PHONE_SEARCH_TOPIC:    app.handlePhoneSearchMessage,
+		consts.RECOMPUTE_SCORE_TOPIC: app.handleRecomputeScoreMessage,
+	}
 
 	for topic, handler := range topicHandlers {
 		topic := topic

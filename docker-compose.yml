@@ -29,9 +29,19 @@ services:
       KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "true"
     volumes:
       - kafka:/bitnami/kafka
+  redis:
+    image: redis/redis-stack:latest
+    restart: always
+    ports:
+      - '6380:6379'
+      - '8002:8001'
+    volumes:
+      - redis:/data
 
 volumes:
   postgres:
     driver: local
   kafka:
+    driver: local
+  redis:
     driver: local

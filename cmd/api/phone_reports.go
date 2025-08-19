@@ -13,7 +13,7 @@ import (
 type CreatePhoneReportPayload struct {
 	AnnoyanceCode string `json:"annoyance_code" validate:"omitempty,oneof=not_desired tired annoying extremely_upset"`
 	SuggestName   string `json:"suggest_name" validate:"required,max=50"`
-	ReportType    string `json:"report_type" validate:"required,oneof=spam scam unknown"`
+	ReportType    string `json:"report_type" validate:"required,oneof=spam scam advertising"`
 	Description   string `json:"description" validate:"max=1000"`
 }
 
@@ -27,9 +27,6 @@ type CreatePhoneReportPayload struct {
 //	@Param			phone	path		string						true	"Phone Number"
 //	@Param			payload	body		CreatePhoneReportPayload	true	"Phone report payload"
 //	@Success		201		{object}	store.PhoneReport
-//	@Failure		400		{object}	error
-//	@Failure		401		{object}	error
-//	@Failure		500		{object}	error
 //	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/phone-reports [post]
 func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.Request) {
@@ -88,6 +85,8 @@ func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.
 		return
 	}
 
+	app.queueSpamScoreRecompute(phone)
+
 	if err := app.jsonResponse(w, http.StatusCreated, report); err != nil {
 		app.internalServerError(w, r, err)
 		return
@@ -101,12 +100,10 @@ func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.
 //	@Tags			phoneReports
 //	@Accept			json
 //	@Produce		json
-//	@Param			phone		path		string	true	"Phone Number"
-//	@Param			page		query		int		false	"Page"
-//	@Param			pageSize	query		int		false	"PageSize"
-//	@Success		200			{array}		store.PhoneReport
-//	@Failure		404			{object}	error
-//	@Failure		500			{object}	error
+//	@Param			phone		path	string	true	"Phone Number"
+//	@Param			page		query	int		false	"Page"
+//	@Param			pageSize	query	int		false	"PageSize"
+//	@Success		200			{array}	store.PhoneReport
 //	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/phone-reports [get]
 func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Request) {
@@ -145,6 +142,42 @@ func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Re
 	}
 }
 
+// GetMyPhoneReport godoc
+//
+//	@Summary		Get current user's phone report
+//	@Description	Retrieves the phone report submitted by the authenticated user for a given phone number.
+//	@Tags			phoneReports
+//	@Accept			json
+//	@Produce		json
+//	@Param			phone	path		string	true	"Phone Number (E.164 format)"
+//	@Success		200		{object}	store.PhoneReport
+//	@Security		UserIDHeader
+//	@Router			/v1/phone-numbers/{phone}/phone-reports/me [get]
+func (app *application) getMyPhoneReportHandler(w http.ResponseWriter, r *http.Request) {
+	phone, err := app.getNormalizedPhoneFromPath(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+	userID := getUserIdFromContext(r)
+
+	report, err := app.store.PhoneReports.GetByPhoneAndUser(r.Context(), phone, userID)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			app.notFoundResponse(w, r, err)
+		default:
+			app.internalServerError(w, r, err)
+		}
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, report); err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+}
+
 // GetSuggestNameStatistics godoc
 //
 //	@Summary		Get suggested name statistics
@@ -152,12 +185,10 @@ func (app *application) getPhoneReportsHandler(w http.ResponseWriter, r *http.Re
 //	@Tags			phoneReports
 //	@Accept			json
 //	@Produce		json
-//	@Param			phone		path		string	true	"Phone Number"
-//	@Param			page		query		int		false	"Page"
-//	@Param			pageSize	query		int		false	"PageSize"
-//	@Success		200			{array}		store.SuggestNameStat
-//	@Failure		404			{object}	error
-//	@Failure		500			{object}	error
+//	@Param			phone		path	string	true	"Phone Number"
+//	@Param			page		query	int		false	"Page"
+//	@Param			pageSize	query	int		false	"PageSize"
+//	@Success		200			{array}	store.SuggestNameStat
 //	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/suggest-name-statistics [get]
 func (app *application) getSuggestNameStatisticsHandler(w http.ResponseWriter, r *http.Request) {
@@ -205,8 +236,6 @@ func (app *application) getSuggestNameStatisticsHandler(w http.ResponseWriter, r
 //	@Produce		json
 //	@Param			phone	path		string	true	"Phone Number"
 //	@Success		200		{object}	int
-//	@Failure		404		{object}	error
-//	@Failure		500		{object}	error
 //	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/phone-reports/count [get]
 func (app *application) getPhoneReportsCountHandler(w http.ResponseWriter, r *http.Request) {

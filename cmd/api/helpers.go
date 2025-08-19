@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -9,6 +11,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/nyaruka/phonenumbers"
+	"github.com/segmentio/kafka-go"
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/consts"
 )
 
 func (app *application) background(fn func()) {
@@ -27,6 +31,21 @@ func (app *application) background(fn func()) {
 		}()
 		fn()
 	}()
+}
+
+func (app *application) queueSpamScoreRecompute(phone string) {
+	app.background(func() {
+		payload := map[string]string{"phone": phone}
+		b, _ := json.Marshal(payload)
+		err := app.kafkaWriter.WriteMessages(context.Background(), kafka.Message{
+			Key:   []byte(phone),
+			Value: b,
+			Topic: consts.RECOMPUTE_SCORE_TOPIC,
+		})
+		if err != nil {
+			app.logger.Error("failed to queue spam score recompute", "err", err)
+		}
+	})
 }
 
 func (app *application) getNormalizedPhoneFromPath(r *http.Request) (string, error) {
@@ -88,4 +107,15 @@ func isAllowedLocalNumber(raw string) bool {
 	// Allow specific patterns like emergency numbers, service numbers, etc.
 	// This can be expanded based on your specific requirements
 	return true
+}
+
+func classifyScore(score float64) string {
+	switch {
+	case score < 0.4:
+		return "NORMAL"
+	case score < 0.6:
+		return "WARNING"
+	default:
+		return "SPAM"
+	}
 }

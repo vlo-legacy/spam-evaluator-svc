@@ -28,6 +28,8 @@ type PhoneReport struct {
 
 	AnnoyanceCode     *string `json:"annoyance_code,omitempty"`
 	AnnoyanceSeverity *int    `json:"annoyance_severity,omitempty"`
+
+	ReporterName *string `json:"reporter_name,omitempty"`
 }
 
 type PhoneReportStore struct {
@@ -80,6 +82,53 @@ func (s *PhoneReportStore) Create(ctx context.Context, report *PhoneReport) erro
 	return err
 }
 
+func (s *PhoneReportStore) GetByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) (*PhoneReport, error) {
+	const query = `
+        SELECT
+            pr.id,
+            pr.phone,
+            pr.annoyance_level_id,
+            al.code,
+            al.severity,
+            pr.suggest_name,
+            pr.report_type,
+            pr.description,
+            pr.reporter_user_id,
+            pr.created_at,
+            pr.updated_at
+        FROM phone_reports pr
+        LEFT JOIN annoyance_levels al ON pr.annoyance_level_id = al.id
+        WHERE pr.phone = $1 AND pr.reporter_user_id = $2
+        LIMIT 1
+    `
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	var r PhoneReport
+	err := s.db.QueryRowContext(ctx, query, phone, userID).Scan(
+		&r.ID,
+		&r.Phone,
+		&r.AnnoyanceLevelID,
+		&r.AnnoyanceCode,
+		&r.AnnoyanceSeverity,
+		&r.SuggestName,
+		&r.ReportType,
+		&r.Description,
+		&r.ReporterUserID,
+		&r.CreatedAt,
+		&r.UpdatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("query phone report by phone and user: %w", err)
+	}
+
+	return &r, nil
+}
+
 func (s *PhoneReportStore) GetByPhoneNumber(ctx context.Context, phone string, pg PaginatedQuery) ([]PhoneReport, Metadata, error) {
 	const query = `
         SELECT
@@ -94,9 +143,11 @@ func (s *PhoneReportStore) GetByPhoneNumber(ctx context.Context, phone string, p
             pr.description,
             pr.reporter_user_id,
             pr.created_at,
-            pr.updated_at
+            pr.updated_at,
+			u.full_name
         FROM phone_reports pr
         LEFT JOIN annoyance_levels al ON pr.annoyance_level_id = al.id
+		LEFT JOIN users u ON u.id = pr.reporter_user_id
         WHERE pr.phone = $1
         ORDER BY pr.created_at DESC
         LIMIT $2 OFFSET $3
@@ -129,6 +180,7 @@ func (s *PhoneReportStore) GetByPhoneNumber(ctx context.Context, phone string, p
 			&r.ReporterUserID,
 			&r.CreatedAt,
 			&r.UpdatedAt,
+			&r.ReporterName,
 		); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan phone report: %w", err)
 		}
@@ -141,6 +193,23 @@ func (s *PhoneReportStore) GetByPhoneNumber(ctx context.Context, phone string, p
 
 	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 	return reports, metadata, nil
+}
+
+func (s *PhoneReportStore) DeleteByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) error {
+	query := `
+		DELETE FROM phone_reports
+		WHERE phone = $1 AND reporter_user_id = $2
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	_, err := s.db.ExecContext(ctx, query, phone, userID)
+	if err != nil {
+		return fmt.Errorf("failed to delete phone report by phone and user: %w", err)
+	}
+
+	return nil
 }
 
 type SuggestNameStat struct {
@@ -203,4 +272,61 @@ func (s *PhoneReportStore) GetCountByPhoneNumber(ctx context.Context, phone stri
 	}
 
 	return count, nil
+}
+
+type ReportTypeStat struct {
+	ReportType string `json:"report_type"`
+	Count      int    `json:"count"`
+}
+
+type ReportStatistics struct {
+	Total  int              `json:"total"`
+	ByType []ReportTypeStat `json:"by_type"`
+}
+
+func (s *PhoneReportStore) GetReportStatistics(ctx context.Context) (ReportStatistics, error) {
+	const query = `
+		WITH per_type AS (
+			SELECT report_type, COUNT(*) AS count
+			FROM phone_reports
+			GROUP BY report_type
+		),
+		total AS (
+			SELECT COUNT(*) AS total FROM phone_reports
+		)
+		SELECT report_type, count FROM per_type
+		UNION ALL
+		SELECT 'all' AS report_type, total AS count FROM total
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query)
+	if err != nil {
+		return ReportStatistics{}, fmt.Errorf("query report statistics: %w", err)
+	}
+	defer rows.Close()
+
+	var stats ReportStatistics
+	stats.ByType = []ReportTypeStat{}
+
+	for rows.Next() {
+		var stat ReportTypeStat
+		if err := rows.Scan(&stat.ReportType, &stat.Count); err != nil {
+			return ReportStatistics{}, fmt.Errorf("scan report stat: %w", err)
+		}
+
+		if stat.ReportType == "all" {
+			stats.Total = stat.Count
+		} else {
+			stats.ByType = append(stats.ByType, stat)
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return ReportStatistics{}, fmt.Errorf("rows error: %w", err)
+	}
+
+	return stats, nil
 }

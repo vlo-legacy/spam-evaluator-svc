@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
@@ -40,20 +41,59 @@ func writeJSONError(w http.ResponseWriter, status int, message string) error {
 }
 
 func (app *application) jsonResponse(w http.ResponseWriter, status int, data any) error {
-	type envelope struct {
-		Data any `json:"data"`
+	type contentEnvelope struct {
+		Content any `json:"content"`
 	}
 
-	return writeJSON(w, status, &envelope{Data: data})
+	type responseEnvelope struct {
+		Data    contentEnvelope `json:"data"`
+		Code    int             `json:"code"`
+		Message string          `json:"message"`
+		Success bool            `json:"success"`
+	}
+
+	env := responseEnvelope{
+		Data: contentEnvelope{
+			Content: data,
+		},
+		Code:    0,
+		Message: "Success",
+		Success: true,
+	}
+
+	return writeJSON(w, status, env)
 }
 
 func (app *application) jsonResponseWithMetadata(w http.ResponseWriter, status int, data any, metadata store.Metadata) error {
-	type envelope struct {
-		Data     any            `json:"data"`
-		Metadata store.Metadata `json:"metadata"`
+	type contentEnvelope struct {
+		Content    any `json:"content"`
+		Total      int `json:"total"`
+		Page       int `json:"page"`
+		Size       int `json:"size"`
+		TotalPages int `json:"totalPages"`
 	}
 
-	return writeJSON(w, status, &envelope{Data: data, Metadata: metadata})
+	type responseEnvelope struct {
+		Data    contentEnvelope `json:"data"`
+		Code    int             `json:"code"`
+		Message string          `json:"message"`
+		Success bool            `json:"success"`
+	}
+
+	env := responseEnvelope{
+		Data: contentEnvelope{
+			Content:    data,
+			Total:      metadata.TotalRecords,
+			Page:       int(math.Max(0, float64(metadata.CurrentPage-1))), // temporary fix to start at page 0
+			Size:       metadata.PageSize,
+			TotalPages: metadata.LastPage,
+		},
+		Code:    0,
+		Message: "Success",
+		Success: true,
+	}
+
+	return writeJSON(w, status, env)
 }
 
 func parseJSONBody(data []byte) any {

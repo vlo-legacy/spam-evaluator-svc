@@ -1,0 +1,2 @@
+DROP INDEX IF EXISTS idx_call_volume_daily_caller_phone;
+DROP INDEX IF EXISTS idx_phone_not_spam_feedback_phone;

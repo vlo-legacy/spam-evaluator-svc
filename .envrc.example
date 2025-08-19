@@ -1,4 +1,18 @@
 export ENV=development
 export PORT=4000
 export DB_DSN=
+export REDIS_ADDR=localhost:6379
+export REDIS_DB=0
+export REDIS_USERNAME=
+export REDIS_PASSWORD=
 export KAFKA_BROKERS=localhost:9092
+
+# Maximum number of open connections to the database
+export DB_MAX_OPEN_CONNS=30
+# Maximum number of connections in the idle connection pool
+export DB_MAX_IDLE_CONNS=30
+# Maximum amount of time a connection may be idle
+export DB_MAX_IDLE_TIME=900000ms
+# Maximum amount of time a connection may be reused
+# or set to "0" for unlimited lifetime
+export DB_MAX_LIFETIME=3600000ms

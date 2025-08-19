@@ -35,6 +35,333 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/cms/phone-numbers/{phone}/moderations": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Fetches all manual spam moderation actions for a given phone number (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Fetch manual spam moderation history",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PageSize",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/store.SpamModeration"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Manually mark a phone number as spam or not spam (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Submit a manual moderation decision",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Moderation decision payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.CreateModerationPayload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {}
+                    }
+                }
+            }
+        },
+        "/v1/cms/phone-numbers/{phone}/spam-score": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Retrieve the computed spam score (0 to 1) for a given phone number (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get phone spam score",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone number in E.164 format",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneSpamScore"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Manually trigger recomputation of the spam score (0 to 1) for a phone number based on recent reports, searches, calls, and feedback (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Recompute phone spam score",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone number in E.164 format",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneSpamScore"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/cms/phone-reports/statistics": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Returns total number of reports and a breakdown by report type. Restricted to moderator use only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get report statistics (Moderator only)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.ReportStatistics"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/phone-numbers/{phone}/not-spam-feedback": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Fetches all not spam feedback for a given phone number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notSpamFeedback"
+                ],
+                "summary": "Fetch phone not spam feedback",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PageSize",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/store.PhoneNotSpamFeedback"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Mark a phone number as not spam with reason and details",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notSpamFeedback"
+                ],
+                "summary": "Submit not-spam feedback",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Not spam feedback payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.SubmitNotSpamFeedbackPayload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneNotSpamFeedback"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/phone-numbers/{phone}/not-spam-feedback/me": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Retrieves the not-spam feedback submitted by the authenticated user for a given phone number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notSpamFeedback"
+                ],
+                "summary": "Get current user's not-spam feedback",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number (E.164 format)",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneNotSpamFeedback"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/phone-numbers/{phone}/phone-reports": {
             "get": {
                 "security": [
@@ -83,14 +410,6 @@ const docTemplate = `{
                                 "$ref": "#/definitions/store.PhoneReport"
                             }
                         }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             },
@@ -135,18 +454,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/store.PhoneReport"
                         }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {}
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
@@ -184,14 +491,43 @@ const docTemplate = `{
                         "schema": {
                             "type": "integer"
                         }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
+                    }
+                }
+            }
+        },
+        "/v1/phone-numbers/{phone}/phone-reports/me": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Retrieves the phone report submitted by the authenticated user for a given phone number.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "phoneReports"
+                ],
+                "summary": "Get current user's phone report",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number (E.164 format)",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.PhoneReport"
+                        }
                     }
                 }
             }
@@ -244,20 +580,34 @@ const docTemplate = `{
                                 "$ref": "#/definitions/store.SuggestNameStat"
                             }
                         }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {}
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {}
                     }
                 }
             }
         }
     },
     "definitions": {
+        "main.CreateModerationPayload": {
+            "type": "object",
+            "required": [
+                "label"
+            ],
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "enum": [
+                        "NORMAL",
+                        "WARNING",
+                        "SPAM",
+                        "UNKNOWN",
+                        "SCAM"
+                    ]
+                },
+                "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                }
+            }
+        },
         "main.CreatePhoneReportPayload": {
             "type": "object",
             "required": [
@@ -283,12 +633,58 @@ const docTemplate = `{
                     "enum": [
                         "spam",
                         "scam",
-                        "unknown"
+                        "advertising"
                     ]
                 },
                 "suggest_name": {
                     "type": "string",
                     "maxLength": 50
+                }
+            }
+        },
+        "main.SubmitNotSpamFeedbackPayload": {
+            "type": "object",
+            "required": [
+                "reason"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "changed_owner",
+                        "legit_service",
+                        "misunderstanding"
+                    ]
+                }
+            }
+        },
+        "store.PhoneNotSpamFeedback": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "reporter_name": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
                 }
             }
         },
@@ -316,10 +712,75 @@ const docTemplate = `{
                 "report_type": {
                     "type": "string"
                 },
+                "reporter_name": {
+                    "type": "string"
+                },
                 "reporter_user_id": {
                     "type": "string"
                 },
                 "suggest_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "store.PhoneSpamScore": {
+            "type": "object",
+            "properties": {
+                "phone": {
+                    "type": "string"
+                },
+                "score": {
+                    "type": "number"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "store.ReportStatistics": {
+            "type": "object",
+            "properties": {
+                "by_type": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/store.ReportTypeStat"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "store.ReportTypeStat": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "report_type": {
+                    "type": "string"
+                }
+            }
+        },
+        "store.SpamModeration": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "moderatorId": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "phone": {
                     "type": "string"
                 }
             }

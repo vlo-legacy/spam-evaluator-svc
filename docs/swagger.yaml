@@ -1,4 +1,20 @@
 definitions:
+  main.CreateModerationPayload:
+    properties:
+      label:
+        enum:
+        - NORMAL
+        - WARNING
+        - SPAM
+        - UNKNOWN
+        - SCAM
+        type: string
+      note:
+        maxLength: 1000
+        type: string
+    required:
+    - label
+    type: object
   main.CreatePhoneReportPayload:
     properties:
       annoyance_code:
@@ -15,7 +31,7 @@ definitions:
         enum:
         - spam
         - scam
-        - unknown
+        - advertising
         type: string
       suggest_name:
         maxLength: 50
@@ -23,6 +39,37 @@ definitions:
     required:
     - report_type
     - suggest_name
+    type: object
+  main.SubmitNotSpamFeedbackPayload:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      reason:
+        enum:
+        - changed_owner
+        - legit_service
+        - misunderstanding
+        type: string
+    required:
+    - reason
+    type: object
+  store.PhoneNotSpamFeedback:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      phone:
+        type: string
+      reason:
+        type: string
+      reporter_name:
+        type: string
+      user_id:
+        type: string
     type: object
   store.PhoneReport:
     properties:
@@ -40,9 +87,51 @@ definitions:
         type: string
       report_type:
         type: string
+      reporter_name:
+        type: string
       reporter_user_id:
         type: string
       suggest_name:
+        type: string
+    type: object
+  store.PhoneSpamScore:
+    properties:
+      phone:
+        type: string
+      score:
+        type: number
+      updatedAt:
+        type: string
+    type: object
+  store.ReportStatistics:
+    properties:
+      by_type:
+        items:
+          $ref: '#/definitions/store.ReportTypeStat'
+        type: array
+      total:
+        type: integer
+    type: object
+  store.ReportTypeStat:
+    properties:
+      count:
+        type: integer
+      report_type:
+        type: string
+    type: object
+  store.SpamModeration:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      label:
+        type: string
+      moderatorId:
+        type: string
+      note:
+        type: string
+      phone:
         type: string
     type: object
   store.SuggestNameStat:
@@ -69,6 +158,219 @@ paths:
       summary: Healthcheck
       tags:
       - ops
+  /v1/cms/phone-numbers/{phone}/moderations:
+    get:
+      consumes:
+      - application/json
+      description: Fetches all manual spam moderation actions for a given phone number
+        (CMS - moderator only)
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      - description: Page
+        in: query
+        name: page
+        type: integer
+      - description: PageSize
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/store.SpamModeration'
+            type: array
+      security:
+      - UserIDHeader: []
+      summary: Fetch manual spam moderation history
+      tags:
+      - cms
+    post:
+      consumes:
+      - application/json
+      description: Manually mark a phone number as spam or not spam (CMS - moderator
+        only)
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      - description: Moderation decision payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.CreateModerationPayload'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema: {}
+      security:
+      - UserIDHeader: []
+      summary: Submit a manual moderation decision
+      tags:
+      - cms
+  /v1/cms/phone-numbers/{phone}/spam-score:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve the computed spam score (0 to 1) for a given phone number
+        (CMS - moderator only)
+      parameters:
+      - description: Phone number in E.164 format
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.PhoneSpamScore'
+      security:
+      - UserIDHeader: []
+      summary: Get phone spam score
+      tags:
+      - cms
+    put:
+      consumes:
+      - application/json
+      description: Manually trigger recomputation of the spam score (0 to 1) for a
+        phone number based on recent reports, searches, calls, and feedback (CMS -
+        moderator only)
+      parameters:
+      - description: Phone number in E.164 format
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.PhoneSpamScore'
+      security:
+      - UserIDHeader: []
+      summary: Recompute phone spam score
+      tags:
+      - cms
+  /v1/cms/phone-reports/statistics:
+    get:
+      consumes:
+      - application/json
+      description: Returns total number of reports and a breakdown by report type.
+        Restricted to moderator use only.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.ReportStatistics'
+      security:
+      - UserIDHeader: []
+      summary: Get report statistics (Moderator only)
+      tags:
+      - cms
+  /v1/phone-numbers/{phone}/not-spam-feedback:
+    get:
+      consumes:
+      - application/json
+      description: Fetches all not spam feedback for a given phone number
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      - description: Page
+        in: query
+        name: page
+        type: integer
+      - description: PageSize
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/store.PhoneNotSpamFeedback'
+            type: array
+      security:
+      - UserIDHeader: []
+      summary: Fetch phone not spam feedback
+      tags:
+      - notSpamFeedback
+    post:
+      consumes:
+      - application/json
+      description: Mark a phone number as not spam with reason and details
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      - description: Not spam feedback payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.SubmitNotSpamFeedbackPayload'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/store.PhoneNotSpamFeedback'
+      security:
+      - UserIDHeader: []
+      summary: Submit not-spam feedback
+      tags:
+      - notSpamFeedback
+  /v1/phone-numbers/{phone}/not-spam-feedback/me:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves the not-spam feedback submitted by the authenticated
+        user for a given phone number.
+      parameters:
+      - description: Phone Number (E.164 format)
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.PhoneNotSpamFeedback'
+      security:
+      - UserIDHeader: []
+      summary: Get current user's not-spam feedback
+      tags:
+      - notSpamFeedback
   /v1/phone-numbers/{phone}/phone-reports:
     get:
       consumes:
@@ -97,12 +399,6 @@ paths:
             items:
               $ref: '#/definitions/store.PhoneReport'
             type: array
-        "404":
-          description: Not Found
-          schema: {}
-        "500":
-          description: Internal Server Error
-          schema: {}
       security:
       - UserIDHeader: []
       summary: Fetch phone reports
@@ -131,15 +427,6 @@ paths:
           description: Created
           schema:
             $ref: '#/definitions/store.PhoneReport'
-        "400":
-          description: Bad Request
-          schema: {}
-        "401":
-          description: Unauthorized
-          schema: {}
-        "500":
-          description: Internal Server Error
-          schema: {}
       security:
       - UserIDHeader: []
       summary: Create a phone report
@@ -163,15 +450,33 @@ paths:
           description: OK
           schema:
             type: integer
-        "404":
-          description: Not Found
-          schema: {}
-        "500":
-          description: Internal Server Error
-          schema: {}
       security:
       - UserIDHeader: []
       summary: Get report count
+      tags:
+      - phoneReports
+  /v1/phone-numbers/{phone}/phone-reports/me:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves the phone report submitted by the authenticated user
+        for a given phone number.
+      parameters:
+      - description: Phone Number (E.164 format)
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.PhoneReport'
+      security:
+      - UserIDHeader: []
+      summary: Get current user's phone report
       tags:
       - phoneReports
   /v1/phone-numbers/{phone}/suggest-name-statistics:
@@ -202,12 +507,6 @@ paths:
             items:
               $ref: '#/definitions/store.SuggestNameStat'
             type: array
-        "404":
-          description: Not Found
-          schema: {}
-        "500":
-          description: Internal Server Error
-          schema: {}
       security:
       - UserIDHeader: []
       summary: Get suggested name statistics

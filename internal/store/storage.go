@@ -22,19 +22,47 @@ type Storage struct {
 	PhoneReports interface {
 		Create(context.Context, *PhoneReport) error
 		GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]PhoneReport, Metadata, error)
+		GetByPhoneAndUser(ctx context.Context, phoneNumber string, userID uuid.UUID) (*PhoneReport, error)
 		GetSuggestNameStatistics(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]SuggestNameStat, Metadata, error)
 		GetCountByPhoneNumber(ctx context.Context, phoneNumber string) (int, error)
+		DeleteByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) error
+		GetReportStatistics(ctx context.Context) (ReportStatistics, error)
 	}
 	AnnoyanceLevels interface {
 		GetIDByCode(ctx context.Context, code string) (uuid.UUID, error)
+	}
+	PhoneSearches interface {
+		Upsert(context.Context, *PhoneSearch) error
+	}
+	CallVolume interface {
+		AddCall(ctx context.Context, callerPhone string, callTime time.Time) error
+	}
+	PhoneSpamScore interface {
+		GetByPhoneNumber(ctx context.Context, phone string) (*PhoneSpamScore, error)
+		RecomputeAndUpsert(ctx context.Context, phone string) (*PhoneSpamScore, error)
+	}
+	SpamModerations interface {
+		Create(context.Context, *SpamModeration) error
+		Exists(ctx context.Context, phone string) (bool, error)
+		GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]SpamModeration, Metadata, error)
+	}
+	PhoneNotSpamFeedbacks interface {
+		Create(context.Context, *PhoneNotSpamFeedback) error
+		GetByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) (*PhoneNotSpamFeedback, error)
+		GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]PhoneNotSpamFeedback, Metadata, error)
 	}
 }
 
 func NewStorage(db *sql.DB) Storage {
 	return Storage{
-		Users:           &UserStore{db},
-		PhoneReports:    &PhoneReportStore{db},
-		AnnoyanceLevels: &AnnoyanceLevelStore{db},
+		Users:                 &UserStore{db},
+		PhoneReports:          &PhoneReportStore{db},
+		AnnoyanceLevels:       &AnnoyanceLevelStore{db},
+		PhoneSearches:         &PhoneSearchStore{db},
+		PhoneSpamScore:        &PhoneSpamScoreStore{db},
+		SpamModerations:       &SpamModerationStore{db},
+		PhoneNotSpamFeedbacks: &PhoneNotSpamFeedbackStore{db},
+		CallVolume:            &CallVolumeStore{db},
 	}
 }
 
