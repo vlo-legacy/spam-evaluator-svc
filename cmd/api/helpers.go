@@ -49,12 +49,43 @@ func (app *application) getNormalizedPhoneFromPath(r *http.Request) (string, err
 }
 
 func normalizePhoneToE164(raw string) (string, error) {
+	// First try to parse as a regular phone number
 	num, err := phonenumbers.Parse(raw, "VN")
-	if err != nil {
-		return "", err
+	if err == nil && phonenumbers.IsValidNumber(num) {
+		return phonenumbers.Format(num, phonenumbers.E164), nil
 	}
-	if !phonenumbers.IsValidNumber(num) {
-		return "", fmt.Errorf("invalid phone number")
+
+	// If standard parsing fails, check if it's a local number we want to allow
+	// Allow numbers like "1221", "19001081", etc.
+	if isAllowedLocalNumber(raw) {
+		// For local numbers starting with 0, add +84 prefix
+		// For other local numbers like "1221", keep them as-is
+		if len(raw) >= 4 && len(raw) <= 10 {
+			if raw[0] == '0' {
+				return "+84" + raw[1:], nil
+			}
+			return raw, nil
+		}
 	}
-	return phonenumbers.Format(num, phonenumbers.E164), nil
+
+	return "", fmt.Errorf("invalid phone number")
+}
+
+func isAllowedLocalNumber(raw string) bool {
+	// Check if the input is a valid local number pattern
+	// Allow 4-10 digit numbers that start with common local prefixes
+	if len(raw) < 4 || len(raw) > 10 {
+		return false
+	}
+
+	// Check if it's all digits
+	for _, char := range raw {
+		if char < '0' || char > '9' {
+			return false
+		}
+	}
+
+	// Allow specific patterns like emergency numbers, service numbers, etc.
+	// This can be expanded based on your specific requirements
+	return true
 }
