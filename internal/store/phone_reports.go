@@ -32,6 +32,14 @@ type PhoneReport struct {
 	ReporterName *string `json:"reporter_name,omitempty"`
 }
 
+type PhoneReportList struct {
+	Phone       string  `json:"phone"`
+	ReportCount int     `json:"report_count"`
+	FullName    *string `json:"full_name"`
+	UserID      *string `json:"user_id"`
+	Score       float64 `json:"score"`
+}
+
 type PhoneReportStore struct {
 	db *sql.DB
 }
@@ -329,4 +337,51 @@ func (s *PhoneReportStore) GetReportStatistics(ctx context.Context) (ReportStati
 	}
 
 	return stats, nil
+}
+
+func (s *PhoneReportStore) GetListReport(ctx context.Context, phone string, pg PaginatedQuery) ([]PhoneReportList, Metadata, error) {
+	const query = `
+		SELECT
+			COUNT(*) OVER(),
+			pr.phone,
+			count(pr.id) as report_count,
+			u.full_name,
+			u.id,
+			COALESCE(ps.score, 0) as score
+		FROM phone_reports pr
+		LEFT JOIN phone_spam_scores ps ON pr.phone = ps.phone
+		LEFT JOIN users u ON u.phone = pr.phone
+		WHERE ($1 = '' OR pr.phone = $1)
+		GROUP BY pr.phone, ps.score, u.full_name, u.id
+		ORDER BY report_count DESC
+		LIMIT $2 OFFSET $3
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query, phone, pg.limit(), pg.offset())
+	if err != nil {
+		return nil, Metadata{}, fmt.Errorf("query phone reports: %w", err)
+	}
+	defer rows.Close()
+
+	var totalRecords int
+	reports := []PhoneReportList{}
+
+	for rows.Next() {
+		var report PhoneReportList
+		if err := rows.Scan(&totalRecords, &report.Phone, &report.ReportCount, &report.FullName, &report.UserID, &report.Score); err != nil {
+			return nil, Metadata{}, fmt.Errorf("scan phone report: %w", err)
+		}
+		reports = append(reports, report)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, Metadata{}, fmt.Errorf("rows error: %w", err)
+	}
+
+	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
+
+	return reports, metadata, nil
 }

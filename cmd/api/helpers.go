@@ -67,6 +67,25 @@ func (app *application) getNormalizedPhoneFromPath(r *http.Request) (string, err
 	return normalizedPhone, nil
 }
 
+func (app *application) getNormalizedPhoneFromQuery(r *http.Request) (string, error) {
+	rawPhone := r.URL.Query().Get("phone")
+	if rawPhone == "" {
+		return "", nil
+	}
+
+	decodedPhone, err := url.PathUnescape(rawPhone)
+	if err != nil {
+		return "", fmt.Errorf("failed to decode phone number: %w", err)
+	}
+
+	normalizedPhone, err := normalizePhoneToE164(decodedPhone)
+	if err != nil {
+		return "", fmt.Errorf("invalid phone number: %w", err)
+	}
+
+	return normalizedPhone, nil
+}
+
 func normalizePhoneToE164(raw string) (string, error) {
 	num, err := phonenumbers.Parse(raw, "VN")
 	if err != nil {

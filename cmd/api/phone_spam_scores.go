@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
@@ -72,5 +73,36 @@ func (app *application) recomputePhoneSpamScoreHandler(w http.ResponseWriter, r 
 	if err := app.jsonResponse(w, http.StatusOK, stats); err != nil {
 		app.internalServerError(w, r, err)
 		return
+	}
+}
+
+// GetLatestSpamLabel godoc
+//
+//	@Summary		Get latest spam label
+//	@Description	Retrieve the latest spam label for a given phone number (CMS - moderator only)
+//	@Tags			cms
+//	@Accept			json
+//	@Produce		json
+//	@Param			phone	path		string	true	"Phone number in E.164 format"
+//	@Success		200		{object}	store.SpamModeration
+//	@Security		UserIDHeader
+//	@Router			/v1/cms/phone-numbers/{phone}/spam-label/latest [get]
+func (app *application) getLatestSpamLabelHandler(w http.ResponseWriter, r *http.Request) {
+	phone, err := app.getNormalizedPhoneFromPath(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	ctx := r.Context()
+	label, err := app.store.SpamModerations.GetLatestLabelByPhone(ctx, phone)
+	if err != nil {
+		fmt.Println("err===", err)
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, label); err != nil {
+		app.internalServerError(w, r, err)
 	}
 }
