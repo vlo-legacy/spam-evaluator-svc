@@ -27,6 +27,7 @@ type Storage struct {
 		GetCountByPhoneNumber(ctx context.Context, phoneNumber string) (int, error)
 		DeleteByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) error
 		GetReportStatistics(ctx context.Context) (ReportStatistics, error)
+		GetListReport(ctx context.Context, phone string, pg PaginatedQuery) ([]PhoneReportList, Metadata, error)
 	}
 	AnnoyanceLevels interface {
 		GetIDByCode(ctx context.Context, code string) (uuid.UUID, error)
@@ -45,6 +46,7 @@ type Storage struct {
 		Create(context.Context, *SpamModeration) error
 		Exists(ctx context.Context, phone string) (bool, error)
 		GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]SpamModeration, Metadata, error)
+		GetLatestLabelByPhone(ctx context.Context, phone string) (*SpamModeration, error)
 	}
 	PhoneNotSpamFeedbacks interface {
 		Create(context.Context, *PhoneNotSpamFeedback) error

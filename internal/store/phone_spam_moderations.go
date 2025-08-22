@@ -112,7 +112,7 @@ func (s *SpamModerationStore) GetLatestLabelByPhone(ctx context.Context, phone s
 	)
 
 	if err == sql.ErrNoRows {
-		return nil, ErrNotFound
+		return nil, nil
 	}
 	if err != nil {
 		return nil, err

@@ -94,6 +94,19 @@ definitions:
       suggest_name:
         type: string
     type: object
+  store.PhoneReportList:
+    properties:
+      full_name:
+        type: string
+      phone:
+        type: string
+      report_count:
+        type: integer
+      score:
+        type: number
+      user_id:
+        type: string
+    type: object
   store.PhoneSpamScore:
     properties:
       phone:
@@ -220,6 +233,30 @@ paths:
       summary: Submit a manual moderation decision
       tags:
       - cms
+  /v1/cms/phone-numbers/{phone}/spam-label/latest:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve the latest spam label for a given phone number (CMS -
+        moderator only)
+      parameters:
+      - description: Phone number in E.164 format
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.SpamModeration'
+      security:
+      - UserIDHeader: []
+      summary: Get latest spam label
+      tags:
+      - cms
   /v1/cms/phone-numbers/{phone}/spam-score:
     get:
       consumes:
@@ -266,6 +303,39 @@ paths:
       security:
       - UserIDHeader: []
       summary: Recompute phone spam score
+      tags:
+      - cms
+  /v1/cms/phone-reports:
+    get:
+      consumes:
+      - application/json
+      description: Returns a list of phone reports for a given phone number. Restricted
+        to moderator use only.
+      parameters:
+      - description: Phone Number (E.164 format)
+        in: query
+        name: phone
+        type: string
+      - description: Page
+        in: query
+        name: page
+        type: integer
+      - description: PageSize
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/store.PhoneReportList'
+            type: array
+      security:
+      - UserIDHeader: []
+      summary: Get phone reports
       tags:
       - cms
   /v1/cms/phone-reports/statistics:

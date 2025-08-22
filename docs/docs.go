@@ -129,6 +129,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/cms/phone-numbers/{phone}/spam-label/latest": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Retrieve the latest spam label for a given phone number (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get latest spam label",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone number in E.164 format",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.SpamModeration"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/cms/phone-numbers/{phone}/spam-score": {
             "get": {
                 "security": [
@@ -196,6 +233,57 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/store.PhoneSpamScore"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/cms/phone-reports": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Returns a list of phone reports for a given phone number. Restricted to moderator use only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get phone reports",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number (E.164 format)",
+                        "name": "phone",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PageSize",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/store.PhoneReportList"
+                            }
                         }
                     }
                 }
@@ -719,6 +807,26 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "suggest_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "store.PhoneReportList": {
+            "type": "object",
+            "properties": {
+                "full_name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "report_count": {
+                    "type": "integer"
+                },
+                "score": {
+                    "type": "number"
+                },
+                "user_id": {
                     "type": "string"
                 }
             }

@@ -118,8 +118,11 @@ func (app *application) mount() http.Handler {
 
 				r.Get("/spam-score", app.WithActionLog("getPhoneSpamScore")(app.getPhoneSpamScoreHandler))
 				r.Put("/spam-score", app.WithActionLog("recomputePhoneSpamScore")(app.recomputePhoneSpamScoreHandler))
+
+				r.Get("/spam-label/latest", app.WithActionLog("getLatestSpamLabel")(app.getLatestSpamLabelHandler))
 			})
 
+			r.Get("/phone-reports", app.WithActionLog("getPhoneReports")(app.getPhoneReports))
 			r.Get("/phone-reports/statistics", app.WithActionLog("getReportStatistics")(app.getReportStatisticsHandler))
 		})
 	})
