@@ -38,6 +38,7 @@ type PhoneReportList struct {
 	FullName    *string `json:"full_name"`
 	UserID      *string `json:"user_id"`
 	Score       float64 `json:"score"`
+	SpamLabel   *string `json:"spam_label"`
 }
 
 type PhoneReportStore struct {
@@ -347,12 +348,14 @@ func (s *PhoneReportStore) GetListReport(ctx context.Context, phone string, pg P
 			count(pr.id) as report_count,
 			u.full_name,
 			u.id,
-			COALESCE(ps.score, 0) as score
+			COALESCE(ps.score, 0) as score,
+			lsm.label as spam_label
 		FROM phone_reports pr
 		LEFT JOIN phone_spam_scores ps ON pr.phone = ps.phone
+		LEFT JOIN latest_phone_spam_label lsm ON lsm.phone = pr.phone
 		LEFT JOIN users u ON u.phone = pr.phone
 		WHERE ($1 = '' OR pr.phone = $1)
-		GROUP BY pr.phone, ps.score, u.full_name, u.id
+		GROUP BY pr.phone, ps.score, u.full_name, u.id, lsm.label
 		ORDER BY report_count DESC
 		LIMIT $2 OFFSET $3
 	`
@@ -371,7 +374,7 @@ func (s *PhoneReportStore) GetListReport(ctx context.Context, phone string, pg P
 
 	for rows.Next() {
 		var report PhoneReportList
-		if err := rows.Scan(&totalRecords, &report.Phone, &report.ReportCount, &report.FullName, &report.UserID, &report.Score); err != nil {
+		if err := rows.Scan(&totalRecords, &report.Phone, &report.ReportCount, &report.FullName, &report.UserID, &report.Score, &report.SpamLabel); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan phone report: %w", err)
 		}
 		reports = append(reports, report)
