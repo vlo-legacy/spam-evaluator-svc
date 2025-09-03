@@ -165,7 +165,7 @@ func (app *application) getMyPhoneReportHandler(w http.ResponseWriter, r *http.R
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrNotFound):
-			app.notFoundResponse(w, r, err)
+			app.logger.Warnw("not found", "method", r.Method, "path", r.URL.Path, "error", err.Error())
 		default:
 			app.internalServerError(w, r, err)
 		}
