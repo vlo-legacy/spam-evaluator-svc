@@ -16,3 +16,5 @@ export DB_MAX_IDLE_TIME=900000ms
 # Maximum amount of time a connection may be reused
 # or set to "0" for unlimited lifetime
 export DB_MAX_LIFETIME=3600000ms
+# Maximum duration of a query execution time in milliseconds (Default: 10000ms)
+export QUERY_TIMEOUT_DURATION=10000ms
