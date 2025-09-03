@@ -7,12 +7,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/env"
 )
 
 var (
 	ErrNotFound          = errors.New("resource not found")
 	ErrConflict          = errors.New("resource already exists")
-	QueryTimeoutDuration = time.Second * 5
+	QueryTimeoutDuration = time.Duration(env.GetInt("QUERY_TIMEOUT_DURATION", 10000)) * time.Millisecond
 )
 
 type Storage struct {
