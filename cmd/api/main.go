@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-redis/redis/v8"
 	"github.com/golang-migrate/migrate/v4"
+	instana "github.com/instana/go-sensor"
 	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
@@ -68,6 +69,13 @@ func startApp() {
 
 	logger := zap.Must(zap.NewProduction()).Sugar()
 	defer logger.Sync()
+
+	instana.InitCollector(&instana.Options{
+		Service:           "spam-evaluator-svc",
+		EnableAutoProfile: true,
+		Tracer:            instana.TracerOptions{},
+	})
+	logger.Info("Instana collector initialized")
 
 	db, err := db.New(
 		cfg.db.dsn,

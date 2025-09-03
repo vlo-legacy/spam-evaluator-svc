@@ -12,6 +12,7 @@ import (
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 
 	"github.com/google/uuid"
+	instana "github.com/instana/go-sensor"
 	"github.com/segmentio/kafka-go"
 )
 
@@ -73,4 +74,14 @@ func (app *application) writeActionLogToKafka(log logging.ActionLog, userID uuid
 	if err != nil {
 		app.logger.Errorf("failed to write action log to Kafka: %v", err)
 	}
+}
+
+func instanaChiMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Sử dụng Instana's built-in HTTP instrumentation
+		instana.TracingHandlerFunc(instana.NewSensor("spam-evaluator-svc"), r.URL.Path,
+			func(w http.ResponseWriter, r *http.Request) {
+				next.ServeHTTP(w, r)
+			})(w, r)
+	})
 }
