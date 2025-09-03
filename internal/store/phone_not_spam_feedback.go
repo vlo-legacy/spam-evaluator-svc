@@ -82,7 +82,7 @@ func (s *PhoneNotSpamFeedbackStore) GetByPhoneAndUser(ctx context.Context, phone
         LIMIT 1
     `
 
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
 	var f PhoneNotSpamFeedback
