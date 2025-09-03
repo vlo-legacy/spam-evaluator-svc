@@ -80,6 +80,10 @@ func (app *application) jsonResponseWithMetadata(w http.ResponseWriter, status i
 		Success bool            `json:"success"`
 	}
 
+	if data == nil {
+		data = []any{}
+	}
+
 	env := responseEnvelope{
 		Data: contentEnvelope{
 			Content:    data,
