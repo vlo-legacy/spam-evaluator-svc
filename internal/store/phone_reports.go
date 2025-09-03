@@ -227,14 +227,24 @@ type SuggestNameStat struct {
 }
 
 func (s *PhoneReportStore) GetSuggestNameStatistics(ctx context.Context, phone string, pg PaginatedQuery) ([]SuggestNameStat, Metadata, error) {
-	const query = `
-		SELECT count(*) OVER(), suggest_name, COUNT(*)
+	// const query = `
+	// 	SELECT count(*) OVER(), suggest_name, COUNT(*)
+	// 	FROM phone_reports
+	// 	WHERE phone = $1
+	// 	GROUP BY suggest_name
+	// 	ORDER BY COUNT(*) DESC
+	// 	LIMIT $2 OFFSET $3
+	// `
+
+	const query = `SELECT COUNT(*) OVER() AS total_groups,
+       	suggest_name,
+       	COUNT(*) AS cnt
 		FROM phone_reports
 		WHERE phone = $1
 		GROUP BY suggest_name
-		ORDER BY COUNT(*) DESC
+		ORDER BY cnt DESC
 		LIMIT $2 OFFSET $3
-	`
+		`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
