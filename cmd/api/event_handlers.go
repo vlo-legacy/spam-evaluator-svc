@@ -45,7 +45,7 @@ func (app *application) handlePhoneSearchMessage(ctx context.Context, m kafka.Me
 		dedupKey := fmt.Sprintf("recompute:search:%s", event.Phone)
 		ttl := 5 * time.Minute
 
-		set, err := app.redisClient.SetNX(ctx, dedupKey, 1, ttl).Result()
+		set, err := app.redisCluster.SetNX(ctx, dedupKey, 1, ttl).Result()
 		if err != nil {
 			app.logger.Errorw("failed redis dedup for recompute", "phone", event.Phone, "err", err)
 		} else if set {

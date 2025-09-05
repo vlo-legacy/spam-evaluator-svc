@@ -11,9 +11,9 @@ import (
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/env"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 
-	"github.com/go-redis/redis/v8"
 	"github.com/golang-migrate/migrate/v4"
 	instana "github.com/instana/go-sensor"
+	"github.com/redis/go-redis/v9"
 	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
@@ -55,10 +55,10 @@ func startApp() {
 			maxLifetime:  env.GetString("DB_MAX_LIFETIME", "0m"),
 		},
 		redisCfg: redisConfig{
-			addr:     env.GetString("REDIS_ADDR", "localhost:6379"),
-			username: env.GetString("REDIS_USERNAME", ""),
-			password: env.GetString("REDIS_PASSWORD", ""),
-			db:       env.GetInt("REDIS_DB", 0),
+			addr:      env.GetString("REDIS_ADDR", "localhost:6379"),
+			addresses: env.GetString("REDIS_ADDRESSES", ""),
+			username:  env.GetString("REDIS_USERNAME", ""),
+			password:  env.GetString("REDIS_PASSWORD", ""),
 		},
 		env:     env.GetString("ENV", "development"),
 		version: env.GetString("SERVICE_VERSION", "1.0.0"),
@@ -90,18 +90,22 @@ func startApp() {
 	defer db.Close()
 	logger.Info("database connection pool established")
 
-	redisClient := redis.NewClient(&redis.Options{
-		Addr:     cfg.redisCfg.addr,
+	addresses := []string{cfg.redisCfg.addr}
+	if cfg.redisCfg.addr != "" {
+		addresses = strings.Split(cfg.redisCfg.addresses, ",")
+	}
+
+	redisCluster := redis.NewClusterClient(&redis.ClusterOptions{
+		Addrs:    addresses,
 		Username: cfg.redisCfg.username,
 		Password: cfg.redisCfg.password,
-		DB:       cfg.redisCfg.db,
 	})
 
-	defer redisClient.Close()
+	defer redisCluster.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	if err := redisClient.Ping(ctx).Err(); err != nil {
+	if err := redisCluster.Ping(ctx).Err(); err != nil {
 		logger.Fatalf("failed to connect to Redis: %v", err)
 	} else {
 		logger.Info("Redis cache connection established")
@@ -116,11 +120,11 @@ func startApp() {
 	defer kafkaWriter.Close()
 
 	app := &application{
-		config:      cfg,
-		store:       store,
-		redisClient: redisClient,
-		logger:      logger,
-		kafkaWriter: kafkaWriter,
+		config:       cfg,
+		store:        store,
+		redisCluster: redisCluster,
+		logger:       logger,
+		kafkaWriter:  kafkaWriter,
 	}
 
 	mux := app.mount()
