@@ -168,8 +168,8 @@ func (app *application) getMyPhoneReportHandler(w http.ResponseWriter, r *http.R
 			app.logger.Warnw("not found", "method", r.Method, "path", r.URL.Path, "error", err.Error())
 		default:
 			app.internalServerError(w, r, err)
+			return
 		}
-		return
 	}
 
 	if err := app.jsonResponse(w, http.StatusOK, report); err != nil {

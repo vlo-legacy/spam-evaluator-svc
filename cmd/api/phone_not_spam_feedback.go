@@ -155,8 +155,8 @@ func (app *application) getMyNotSpamFeedbackHandler(w http.ResponseWriter, r *ht
 			app.logger.Warnw("not found", "method", r.Method, "path", r.URL.Path, "error", err.Error())
 		default:
 			app.internalServerError(w, r, err)
+			return
 		}
-		return
 	}
 
 	if err := app.jsonResponse(w, http.StatusOK, feedback); err != nil {
