@@ -128,6 +128,11 @@ func (app *application) mount() http.Handler {
 
 			r.Get("/phone-reports", app.WithActionLog("getPhoneReports")(app.getPhoneReports))
 			r.Get("/phone-reports/statistics", app.WithActionLog("getReportStatistics")(app.getReportStatisticsHandler))
+
+			// Manual sync endpoint - single phone only
+			r.Route("/manual-sync/phone/{phone}", func(r chi.Router) {
+				r.Put("/spam-score", app.WithActionLog("manualSyncSinglePhone")(app.manualSyncSinglePhoneHandler))
+			})
 		})
 	})
 
