@@ -38,6 +38,7 @@ type Storage struct {
 	}
 	CallVolume interface {
 		AddCall(ctx context.Context, callerPhone string, callTime time.Time) error
+		GetPhoneNumbersInDateRange(ctx context.Context, fromDate, toDate time.Time) ([]string, error)
 	}
 	PhoneSpamScore interface {
 		GetByPhoneNumber(ctx context.Context, phone string) (*PhoneSpamScore, error)
@@ -67,6 +68,87 @@ func NewStorage(db *sql.DB) Storage {
 		PhoneNotSpamFeedbacks: &PhoneNotSpamFeedbackStore{db},
 		CallVolume:            &CallVolumeStore{db},
 	}
+}
+
+// SystemStats represents system-wide statistics
+type SystemStats struct {
+	TotalPhoneReports  int       `json:"totalPhoneReports"`
+	TotalPhoneSearches int       `json:"totalPhoneSearches"`
+	TotalCallVolume    int       `json:"totalCallVolume"`
+	TotalSpamScores    int       `json:"totalSpamScores"`
+	LastUpdated        time.Time `json:"lastUpdated"`
+}
+
+// GetUniquePhoneNumbers returns unique phone numbers from all relevant tables
+func (s Storage) GetUniquePhoneNumbers(ctx context.Context, limit int) ([]string, error) {
+	query := `
+		WITH unique_phones AS (
+			SELECT DISTINCT phone FROM phone_reports
+			UNION
+			SELECT DISTINCT phone FROM phone_searches
+			UNION
+			SELECT DISTINCT caller_phone AS phone FROM call_volume_daily
+			UNION
+			SELECT DISTINCT phone FROM phone_not_spam_feedback
+			UNION
+			SELECT DISTINCT phone FROM phone_spam_scores
+		)
+		SELECT phone FROM unique_phones
+		ORDER BY phone
+		LIMIT $1
+	`
+
+	rows, err := s.PhoneReports.(*PhoneReportStore).db.QueryContext(ctx, query, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var phoneNumbers []string
+	for rows.Next() {
+		var phone string
+		if err := rows.Scan(&phone); err != nil {
+			return nil, err
+		}
+		phoneNumbers = append(phoneNumbers, phone)
+	}
+
+	return phoneNumbers, rows.Err()
+}
+
+// GetSystemStats returns system-wide statistics
+func (s Storage) GetSystemStats(ctx context.Context) (*SystemStats, error) {
+	stats := &SystemStats{
+		LastUpdated: time.Now(),
+	}
+
+	db := s.PhoneReports.(*PhoneReportStore).db
+
+	// Get total phone reports
+	err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM phone_reports").Scan(&stats.TotalPhoneReports)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get total phone searches
+	err = db.QueryRowContext(ctx, "SELECT COUNT(*) FROM phone_searches").Scan(&stats.TotalPhoneSearches)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get total call volume entries
+	err = db.QueryRowContext(ctx, "SELECT COUNT(*) FROM call_volume_daily").Scan(&stats.TotalCallVolume)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get total spam scores
+	err = db.QueryRowContext(ctx, "SELECT COUNT(*) FROM phone_spam_scores").Scan(&stats.TotalSpamScores)
+	if err != nil {
+		return nil, err
+	}
+
+	return stats, nil
 }
 
 func withTx(db *sql.DB, ctx context.Context, fn func(*sql.Tx) error) error {

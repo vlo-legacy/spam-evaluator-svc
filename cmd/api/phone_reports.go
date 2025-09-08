@@ -47,6 +47,16 @@ func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.
 		return
 	}
 
+	existingFeedback, err := app.store.PhoneNotSpamFeedbacks.GetByPhoneAndUser(r.Context(), phone, getUserIdFromContext(r))
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		app.internalServerError(w, r, err)
+		return
+	}
+	if existingFeedback != nil {
+		app.badRequestResponse(w, r, fmt.Errorf("cannot report spam: you have already marked this number as not spam"))
+		return
+	}
+
 	ctx := r.Context()
 	var annoyanceLevelID *uuid.UUID
 
