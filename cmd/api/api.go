@@ -19,8 +19,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
-	"github.com/go-redis/redis/v8"
 	instana "github.com/instana/go-sensor"
+	"github.com/redis/go-redis/v9"
 	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
 
@@ -28,12 +28,12 @@ import (
 )
 
 type application struct {
-	config      config
-	store       store.Storage
-	logger      *zap.SugaredLogger
-	wg          sync.WaitGroup
-	redisClient *redis.Client
-	kafkaWriter *kafka.Writer
+	config       config
+	store        store.Storage
+	logger       *zap.SugaredLogger
+	wg           sync.WaitGroup
+	redisCluster *redis.ClusterClient
+	kafkaWriter  *kafka.Writer
 }
 
 type config struct {
@@ -46,10 +46,10 @@ type config struct {
 }
 
 type redisConfig struct {
-	addr     string
-	username string
-	password string
-	db       int
+	addr      string
+	addresses string
+	username  string
+	password  string
 }
 
 type dbConfig struct {
@@ -128,6 +128,11 @@ func (app *application) mount() http.Handler {
 
 			r.Get("/phone-reports", app.WithActionLog("getPhoneReports")(app.getPhoneReports))
 			r.Get("/phone-reports/statistics", app.WithActionLog("getReportStatistics")(app.getReportStatisticsHandler))
+
+			// Manual sync endpoint - single phone only
+			r.Route("/manual-sync/phone/{phone}", func(r chi.Router) {
+				r.Put("/spam-score", app.WithActionLog("manualSyncSinglePhone")(app.manualSyncSinglePhoneHandler))
+			})
 		})
 	})
 
