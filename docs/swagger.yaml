@@ -40,6 +40,37 @@ definitions:
     - report_type
     - suggest_name
     type: object
+  main.CreateSpamLabelPayload:
+    properties:
+      idf_ham:
+        type: number
+      idf_spam:
+        type: number
+      prob_ham:
+        type: number
+      prob_spam:
+        type: number
+      tf_ham:
+        type: number
+      tf_spam:
+        type: number
+      word:
+        maxLength: 255
+        type: string
+    required:
+    - word
+    type: object
+  main.ManualSyncResponse:
+    properties:
+      message:
+        type: string
+      phone:
+        type: string
+      processedAt:
+        type: string
+      updatedScore:
+        $ref: '#/definitions/store.PhoneSpamScore'
+    type: object
   main.SubmitNotSpamFeedbackPayload:
     properties:
       description:
@@ -53,6 +84,55 @@ definitions:
         type: string
     required:
     - reason
+    type: object
+  main.UpdateSpamLabelPayload:
+    properties:
+      idf_ham:
+        type: number
+      idf_spam:
+        type: number
+      prob_ham:
+        type: number
+      prob_spam:
+        type: number
+      status:
+        enum:
+        - active
+        - inactive
+        type: string
+      tf_ham:
+        type: number
+      tf_spam:
+        type: number
+    type: object
+  store.CategorizerProbability:
+    properties:
+      created_at:
+        type: string
+      created_by:
+        type: string
+      id:
+        type: string
+      idf_ham:
+        type: number
+      idf_spam:
+        type: number
+      prob_ham:
+        type: number
+      prob_spam:
+        type: number
+      status:
+        type: string
+      tf_ham:
+        type: number
+      tf_spam:
+        type: number
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+      word:
+        type: string
     type: object
   store.PhoneNotSpamFeedback:
     properties:
@@ -104,6 +184,8 @@ definitions:
         type: integer
       score:
         type: number
+      spam_label:
+        type: string
       user_id:
         type: string
     type: object
@@ -171,6 +253,30 @@ paths:
       summary: Healthcheck
       tags:
       - ops
+  /v1/cms/manual-sync/phone/{phone}/spam-score:
+    put:
+      consumes:
+      - application/json
+      description: Manually trigger recomputation of spam score for a specific phone
+        number (CMS - moderator only)
+      parameters:
+      - description: Phone number in E.164 format
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.ManualSyncResponse'
+      security:
+      - UserIDHeader: []
+      summary: Manual sync spam score for single phone number
+      tags:
+      - cms
   /v1/cms/phone-numbers/{phone}/moderations:
     get:
       consumes:
@@ -354,6 +460,129 @@ paths:
       security:
       - UserIDHeader: []
       summary: Get report statistics (Moderator only)
+      tags:
+      - cms
+  /v1/cms/spam-label:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of spam labels (CMS - moderator only)
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/store.CategorizerProbability'
+            type: array
+      security:
+      - UserIDHeader: []
+      summary: Get spam label list
+      tags:
+      - cms
+    post:
+      consumes:
+      - application/json
+      description: Create a new spam label entry (CMS - moderator only)
+      parameters:
+      - description: Spam label payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.CreateSpamLabelPayload'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/store.CategorizerProbability'
+      security:
+      - UserIDHeader: []
+      summary: Create spam label
+      tags:
+      - cms
+  /v1/cms/spam-label/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Soft delete a spam label (CMS - moderator only)
+      parameters:
+      - description: Categorizer probability ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - UserIDHeader: []
+      summary: Delete spam label
+      tags:
+      - cms
+    put:
+      consumes:
+      - application/json
+      description: Update an existing spam label (CMS - moderator only)
+      parameters:
+      - description: Spam label ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.UpdateSpamLabelPayload'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.CategorizerProbability'
+      security:
+      - UserIDHeader: []
+      summary: Update spam label
+      tags:
+      - cms
+  /v1/cms/spam-label/{word}:
+    get:
+      consumes:
+      - application/json
+      description: Get a specific spam label by word (CMS - moderator only)
+      parameters:
+      - description: Word to get spam label for
+        in: path
+        name: word
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.CategorizerProbability'
+      security:
+      - UserIDHeader: []
+      summary: Get spam label by word
       tags:
       - cms
   /v1/phone-numbers/{phone}/not-spam-feedback:
@@ -582,6 +811,29 @@ paths:
       summary: Get suggested name statistics
       tags:
       - phoneReports
+  /v1/spam-label:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve categorizer probability data for a given word
+      parameters:
+      - description: Word to get categorizer probability for
+        in: query
+        name: word
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.CategorizerProbability'
+      security:
+      - UserIDHeader: []
+      summary: Get spam label categorizer probability
+      tags:
+      - spamEvaluator
 securityDefinitions:
   UserIDHeader:
     description: User ID passed via custom header

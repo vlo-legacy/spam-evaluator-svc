@@ -76,7 +76,9 @@ func (app *application) mount() http.Handler {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
-	r.Use(instanaChiMiddleware)
+	if app.config.env == "production" {
+		r.Use(instanaChiMiddleware)
+	}
 
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{env.GetString("CORS_ALLOWED_ORIGIN", "*")},
@@ -99,6 +101,8 @@ func (app *application) mount() http.Handler {
 
 	r.Route("/v1", func(r chi.Router) {
 		r.Use(app.UserContextMiddleware)
+
+		r.Get("/spam-label", app.WithActionLog("getSpamLabel")(app.getSpamLabelHandler))
 
 		r.Route("/phone-numbers", func(r chi.Router) {
 			r.Route("/{phone}", func(r chi.Router) {
@@ -129,6 +133,17 @@ func (app *application) mount() http.Handler {
 			r.Get("/phone-reports", app.WithActionLog("getPhoneReports")(app.getPhoneReports))
 			r.Get("/phone-reports/statistics", app.WithActionLog("getReportStatistics")(app.getReportStatisticsHandler))
 
+			// Spam label management
+			r.Route("/spam-label", func(r chi.Router) {
+				r.Get("/", app.WithActionLog("getSpamLabelList")(app.getSpamLabelListHandler))
+				r.Post("/", app.WithActionLog("createSpamLabel")(app.createSpamLabelHandler))
+				r.Get("/word", app.WithActionLog("getSpamLabelByWord")(app.getSpamLabelByWordHandler))
+				r.Route("/{id}", func(r chi.Router) {
+					r.Put("/", app.WithActionLog("updateSpamLabel")(app.updateSpamLabelHandler))
+					r.Delete("/", app.WithActionLog("deleteSpamLabel")(app.deleteSpamLabelHandler))
+				})
+			})
+
 			// Manual sync endpoint - single phone only
 			r.Route("/manual-sync/phone/{phone}", func(r chi.Router) {
 				r.Put("/spam-score", app.WithActionLog("manualSyncSinglePhone")(app.manualSyncSinglePhoneHandler))
@@ -146,13 +161,19 @@ func (app *application) run(mux http.Handler) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	handler := instana.TracingHandlerFunc(
-		instana.NewSensor("spam-evaluator-svc"),
-		"/",
-		func(w http.ResponseWriter, r *http.Request) {
-			mux.ServeHTTP(w, r)
-		},
-	)
+	var handler http.Handler
+
+	if app.config.env == "production" {
+		handler = instana.TracingHandlerFunc(
+			instana.NewSensor("spam-evaluator-svc"),
+			"/",
+			func(w http.ResponseWriter, r *http.Request) {
+				mux.ServeHTTP(w, r)
+			},
+		)
+	} else {
+		handler = mux
+	}
 
 	srv := &http.Server{
 		Addr:         app.config.getAddr(),
