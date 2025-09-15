@@ -70,12 +70,14 @@ func startApp() {
 	logger := zap.Must(zap.NewProduction()).Sugar()
 	defer logger.Sync()
 
-	instana.InitCollector(&instana.Options{
-		Service:           "spam-evaluator-svc",
-		EnableAutoProfile: true,
-		Tracer:            instana.TracerOptions{},
-	})
-	logger.Info("Instana collector initialized")
+	if cfg.env == "production" {
+		instana.InitCollector(&instana.Options{
+			Service:           "spam-evaluator-svc",
+			EnableAutoProfile: true,
+			Tracer:            instana.TracerOptions{},
+		})
+		logger.Info("Instana collector initialized")
+	}
 
 	db, err := db.New(
 		cfg.db.dsn,

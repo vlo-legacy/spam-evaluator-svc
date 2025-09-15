@@ -27,4 +27,4 @@ run:
 
 .PHONY: gen-docs
 gen-docs:
-	@swag init -g ./api/main.go -d cmd,internal && swag fmt
+	@go run github.com/swaggo/swag/cmd/swag@latest init -g ./api/main.go -d cmd,internal && go run github.com/swaggo/swag/cmd/swag@latest fmt

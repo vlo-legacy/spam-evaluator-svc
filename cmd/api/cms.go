@@ -6,12 +6,6 @@ import (
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 )
 
-type UpdateSpamLabelPayload struct {
-	Labels     []string `json:"labels"`
-	Note       *string  `json:"note,omitempty" validate:"omitempty,max=1000"`
-	BlockLevel string   `json:"block_level"`
-}
-
 // GetReportStatistics godoc
 //
 //	@Summary		Get report statistics (Moderator only)

@@ -35,6 +35,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/cms/manual-sync/phone/{phone}/spam-score": {
+            "put": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Manually trigger recomputation of spam score for a specific phone number (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Manual sync spam score for single phone number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone number in E.164 format",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/main.ManualSyncResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/cms/phone-numbers/{phone}/moderations": {
             "get": {
                 "security": [
@@ -312,6 +349,203 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/store.ReportStatistics"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/cms/spam-label": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get paginated list of spam labels (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get spam label list",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/store.CategorizerProbability"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Create a new spam label entry (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Create spam label",
+                "parameters": [
+                    {
+                        "description": "Spam label payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.CreateSpamLabelPayload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/store.CategorizerProbability"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/cms/spam-label/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Update an existing spam label (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Update spam label",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Spam label ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Update payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.UpdateSpamLabelPayload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.CategorizerProbability"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Soft delete a spam label (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Delete spam label",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Categorizer probability ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/cms/spam-label/{word}": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a specific spam label by word (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get spam label by word",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Word to get spam label for",
+                        "name": "word",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.CategorizerProbability"
                         }
                     }
                 }
@@ -671,6 +905,43 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/v1/spam-label": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Retrieve categorizer probability data for a given word",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "spamEvaluator"
+                ],
+                "summary": "Get spam label categorizer probability",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Word to get categorizer probability for",
+                        "name": "word",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.CategorizerProbability"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -730,6 +1001,53 @@ const docTemplate = `{
                 }
             }
         },
+        "main.CreateSpamLabelPayload": {
+            "type": "object",
+            "required": [
+                "word"
+            ],
+            "properties": {
+                "idf_ham": {
+                    "type": "number"
+                },
+                "idf_spam": {
+                    "type": "number"
+                },
+                "prob_ham": {
+                    "type": "number"
+                },
+                "prob_spam": {
+                    "type": "number"
+                },
+                "tf_ham": {
+                    "type": "number"
+                },
+                "tf_spam": {
+                    "type": "number"
+                },
+                "word": {
+                    "type": "string",
+                    "maxLength": 255
+                }
+            }
+        },
+        "main.ManualSyncResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "processedAt": {
+                    "type": "string"
+                },
+                "updatedScore": {
+                    "$ref": "#/definitions/store.PhoneSpamScore"
+                }
+            }
+        },
         "main.SubmitNotSpamFeedbackPayload": {
             "type": "object",
             "required": [
@@ -747,6 +1065,80 @@ const docTemplate = `{
                         "legit_service",
                         "misunderstanding"
                     ]
+                }
+            }
+        },
+        "main.UpdateSpamLabelPayload": {
+            "type": "object",
+            "properties": {
+                "idf_ham": {
+                    "type": "number"
+                },
+                "idf_spam": {
+                    "type": "number"
+                },
+                "prob_ham": {
+                    "type": "number"
+                },
+                "prob_spam": {
+                    "type": "number"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "active",
+                        "inactive"
+                    ]
+                },
+                "tf_ham": {
+                    "type": "number"
+                },
+                "tf_spam": {
+                    "type": "number"
+                }
+            }
+        },
+        "store.CategorizerProbability": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "idf_ham": {
+                    "type": "number"
+                },
+                "idf_spam": {
+                    "type": "number"
+                },
+                "prob_ham": {
+                    "type": "number"
+                },
+                "prob_spam": {
+                    "type": "number"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "tf_ham": {
+                    "type": "number"
+                },
+                "tf_spam": {
+                    "type": "number"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
+                    "type": "string"
+                },
+                "word": {
+                    "type": "string"
                 }
             }
         },
@@ -825,6 +1217,9 @@ const docTemplate = `{
                 },
                 "score": {
                     "type": "number"
+                },
+                "spam_label": {
+                    "type": "string"
                 },
                 "user_id": {
                     "type": "string"
