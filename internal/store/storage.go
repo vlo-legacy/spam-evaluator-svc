@@ -19,6 +19,8 @@ var (
 type Storage struct {
 	Users interface {
 		GetByID(context.Context, uuid.UUID) (*User, error)
+		CreateOrUpdate(ctx context.Context, user *User) error
+		Delete(ctx context.Context, userID uuid.UUID) error
 	}
 	PhoneReports interface {
 		Create(context.Context, *PhoneReport) error
@@ -55,18 +57,27 @@ type Storage struct {
 		GetByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) (*PhoneNotSpamFeedback, error)
 		GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]PhoneNotSpamFeedback, Metadata, error)
 	}
+	CategorizerProbability interface {
+		GetByWord(ctx context.Context, word string) (*CategorizerProbability, error)
+		GetByID(ctx context.Context, id uuid.UUID) (*CategorizerProbability, error)
+		Create(ctx context.Context, cp *CategorizerProbability) error
+		Update(ctx context.Context, cp *CategorizerProbability) error
+		Delete(ctx context.Context, id uuid.UUID) error
+		GetList(ctx context.Context, pg PaginatedQuery) ([]CategorizerProbability, Metadata, error)
+	}
 }
 
 func NewStorage(db *sql.DB) Storage {
 	return Storage{
-		Users:                 &UserStore{db},
-		PhoneReports:          &PhoneReportStore{db},
-		AnnoyanceLevels:       &AnnoyanceLevelStore{db},
-		PhoneSearches:         &PhoneSearchStore{db},
-		PhoneSpamScore:        &PhoneSpamScoreStore{db},
-		SpamModerations:       &SpamModerationStore{db},
-		PhoneNotSpamFeedbacks: &PhoneNotSpamFeedbackStore{db},
-		CallVolume:            &CallVolumeStore{db},
+		Users:                  &UserStore{db},
+		PhoneReports:           &PhoneReportStore{db},
+		AnnoyanceLevels:        &AnnoyanceLevelStore{db},
+		PhoneSearches:          &PhoneSearchStore{db},
+		PhoneSpamScore:         &PhoneSpamScoreStore{db},
+		SpamModerations:        &SpamModerationStore{db},
+		PhoneNotSpamFeedbacks:  &PhoneNotSpamFeedbackStore{db},
+		CallVolume:             &CallVolumeStore{db},
+		CategorizerProbability: &CategorizerProbabilityStore{db},
 	}
 }
 
