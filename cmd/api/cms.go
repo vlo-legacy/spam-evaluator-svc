@@ -44,18 +44,14 @@ func (app *application) getReportStatisticsHandler(w http.ResponseWriter, r *htt
 //	@Security		UserIDHeader
 //	@Router			/v1/cms/phone-reports [get]
 func (app *application) getPhoneReports(w http.ResponseWriter, r *http.Request) {
-	phone, err := app.getNormalizedPhoneFromQuery(r)
-	if err != nil {
-		app.badRequestResponse(w, r, err)
-		return
-	}
+	phone := r.URL.Query().Get("phone")
 
 	pg := store.PaginatedQuery{
 		PageSize: 20,
 		Page:     1,
 	}
 
-	pg, err = pg.Parse(r)
+	pg, err := pg.Parse(r)
 	if err != nil {
 		app.badRequestResponse(w, r, err)
 		return

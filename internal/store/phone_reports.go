@@ -364,7 +364,7 @@ func (s *PhoneReportStore) GetListReport(ctx context.Context, phone string, pg P
 		LEFT JOIN phone_spam_scores ps ON pr.phone = ps.phone
 		LEFT JOIN latest_phone_spam_label lsm ON lsm.phone = pr.phone
 		LEFT JOIN users u ON u.phone = pr.phone
-		WHERE ($1 = '' OR pr.phone = $1)
+		WHERE ($1 = '' OR pr.phone LIKE '%' || $1 || '%')
 		GROUP BY pr.phone, ps.score, u.full_name, u.id, lsm.label
 		ORDER BY report_count DESC
 		LIMIT $2 OFFSET $3
