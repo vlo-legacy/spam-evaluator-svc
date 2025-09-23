@@ -19,6 +19,8 @@ var (
 type Storage struct {
 	Users interface {
 		GetByID(context.Context, uuid.UUID) (*User, error)
+		CreateOrUpdate(ctx context.Context, user *User) error
+		Delete(ctx context.Context, userID uuid.UUID) error
 	}
 	PhoneReports interface {
 		Create(context.Context, *PhoneReport) error

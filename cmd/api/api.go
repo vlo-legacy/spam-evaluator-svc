@@ -238,6 +238,7 @@ func (app *application) startKafkaConsumers(ctx context.Context) {
 	topicHandlers := map[string]func(context.Context, kafka.Message) error{
 		consts.PHONE_SEARCH_TOPIC:    app.handlePhoneSearchMessage,
 		consts.RECOMPUTE_SCORE_TOPIC: app.handleRecomputeScoreMessage,
+		consts.USER_SEARCH_USERS:     app.handleUserSearchUsers,
 	}
 
 	for topic, handler := range topicHandlers {
