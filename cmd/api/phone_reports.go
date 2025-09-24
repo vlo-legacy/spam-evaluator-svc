@@ -95,6 +95,7 @@ func (app *application) createPhoneReportHandler(w http.ResponseWriter, r *http.
 		return
 	}
 
+	app.queuePhoneNamedByReport(report)
 	app.queueSpamScoreRecompute(phone)
 
 	if err := app.jsonResponse(w, http.StatusCreated, report); err != nil {

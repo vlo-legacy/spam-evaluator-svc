@@ -102,19 +102,19 @@ func (app *application) mount() http.Handler {
 	r.Route("/v1", func(r chi.Router) {
 		r.Use(app.UserContextMiddleware)
 
-		r.Get("/spam-label", app.WithActionLog("getSpamLabel")(app.getSpamLabelHandler))
+		r.Get("/spam-label", (app.getSpamLabelHandler))
 
 		r.Route("/phone-numbers", func(r chi.Router) {
 			r.Route("/{phone}", func(r chi.Router) {
-				r.Get("/phone-reports", app.WithActionLog("getPhoneReports")(app.getPhoneReportsHandler))
-				r.Get("/phone-reports/me", app.WithActionLog("getMyPhoneReport")(app.getMyPhoneReportHandler))
-				r.Get("/phone-reports/count", app.WithActionLog("getPhoneReportsCount")(app.getPhoneReportsCountHandler))
-				r.Get("/suggest-name-statistics", app.WithActionLog("getSuggestNameStatistics")(app.getSuggestNameStatisticsHandler))
+				r.Get("/phone-reports", (app.getPhoneReportsHandler))
+				r.Get("/phone-reports/me", (app.getMyPhoneReportHandler))
+				r.Get("/phone-reports/count", (app.getPhoneReportsCountHandler))
+				r.Get("/suggest-name-statistics", (app.getSuggestNameStatisticsHandler))
 				r.Post("/phone-reports", app.WithActionLog("createPhoneReport")(app.createPhoneReportHandler))
 
 				r.Post("/not-spam-feedback", app.WithActionLog("submitNotSpamFeedback")(app.submitNotSpamFeedbackHandler))
-				r.Get("/not-spam-feedback/me", app.WithActionLog("getMyNotSpamFeedback")(app.getMyNotSpamFeedbackHandler))
-				r.Get("/not-spam-feedback", app.WithActionLog("getNotSpamFeedback")(app.getNotSpamFeedbackHandler))
+				r.Get("/not-spam-feedback/me", (app.getMyNotSpamFeedbackHandler))
+				r.Get("/not-spam-feedback", (app.getNotSpamFeedbackHandler))
 			})
 		})
 
@@ -124,20 +124,20 @@ func (app *application) mount() http.Handler {
 				r.Post("/moderations", app.WithActionLog("submitManualModeration")(app.submitManualModerationHandler))
 				r.Get("/moderations", app.WithActionLog("getManualModeration")(app.getManualModerationHandler))
 
-				r.Get("/spam-score", app.WithActionLog("getPhoneSpamScore")(app.getPhoneSpamScoreHandler))
+				r.Get("/spam-score", (app.getPhoneSpamScoreHandler))
 				r.Put("/spam-score", app.WithActionLog("recomputePhoneSpamScore")(app.recomputePhoneSpamScoreHandler))
 
-				r.Get("/spam-label/latest", app.WithActionLog("getLatestSpamLabel")(app.getLatestSpamLabelHandler))
+				r.Get("/spam-label/latest", (app.getLatestSpamLabelHandler))
 			})
 
-			r.Get("/phone-reports", app.WithActionLog("getPhoneReports")(app.getPhoneReports))
-			r.Get("/phone-reports/statistics", app.WithActionLog("getReportStatistics")(app.getReportStatisticsHandler))
+			r.Get("/phone-reports", (app.getPhoneReports))
+			r.Get("/phone-reports/statistics", (app.getReportStatisticsHandler))
 
 			// Spam label management
 			r.Route("/spam-label", func(r chi.Router) {
-				r.Get("/", app.WithActionLog("getSpamLabelList")(app.getSpamLabelListHandler))
+				r.Get("/", (app.getSpamLabelListHandler))
 				r.Post("/", app.WithActionLog("createSpamLabel")(app.createSpamLabelHandler))
-				r.Get("/word", app.WithActionLog("getSpamLabelByWord")(app.getSpamLabelByWordHandler))
+				r.Get("/word", (app.getSpamLabelByWordHandler))
 				r.Route("/{id}", func(r chi.Router) {
 					r.Put("/", app.WithActionLog("updateSpamLabel")(app.updateSpamLabelHandler))
 					r.Delete("/", app.WithActionLog("deleteSpamLabel")(app.deleteSpamLabelHandler))
