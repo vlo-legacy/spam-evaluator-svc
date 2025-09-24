@@ -13,6 +13,7 @@ import (
 	"github.com/nyaruka/phonenumbers"
 	"github.com/segmentio/kafka-go"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/consts"
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 )
 
 func (app *application) background(fn func()) {
@@ -137,4 +138,19 @@ func classifyScore(score float64) string {
 	default:
 		return "SPAM"
 	}
+}
+
+func (app *application) queuePhoneNamedByReport(report *store.PhoneReport) {
+	app.background(func() {
+		payload := map[string]string{"phone": report.Phone, "name": report.SuggestName, "userId": report.ReporterUserID.String()}
+		b, _ := json.Marshal(payload)
+		err := app.kafkaWriter.WriteMessages(context.Background(), kafka.Message{
+			Key:   []byte(report.Phone),
+			Value: b,
+			Topic: consts.PHONE_NAMED_BY_REPORT_TOPIC,
+		})
+		if err != nil {
+			app.logger.Error("failed to queue phone named by report", "err", err)
+		}
+	})
 }
