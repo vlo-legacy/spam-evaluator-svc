@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 
@@ -15,6 +16,32 @@ type CreatePhoneReportPayload struct {
 	SuggestName   string `json:"suggest_name" validate:"required,max=50"`
 	ReportType    string `json:"report_type" validate:"required,oneof=spam scam advertising"`
 	Description   string `json:"description" validate:"max=1000"`
+}
+
+// UnifiedReportItem represents a single item that can be either a phone report or not-spam feedback
+type UnifiedReportItem struct {
+	ID           string    `json:"id"`
+	Type         string    `json:"type"` // "phone_report" or "not_spam_feedback"
+	Phone        string    `json:"phone"`
+	UserID       string    `json:"user_id"`
+	CreatedAt    time.Time `json:"created_at"`
+	ReporterName *string   `json:"reporter_name,omitempty"`
+
+	// Phone report specific fields
+	AnnoyanceLevelID *string `json:"annoyance_level_id,omitempty"`
+	SuggestName      *string `json:"suggest_name,omitempty"`
+	ReportType       *string `json:"report_type,omitempty"`
+	Description      *string `json:"description,omitempty"`
+
+	// Not-spam feedback specific fields
+	Reason *string `json:"reason,omitempty"`
+}
+
+// MergedReportsResponse represents the unified response for user-specific reports
+type MergedReportsResponse struct {
+	Count     int                `json:"count"`
+	MyReport  *UnifiedReportItem `json:"my_report"`
+	MyNotSpam *UnifiedReportItem `json:"my_not_spam"`
 }
 
 // CreatePhoneReport godoc
@@ -265,6 +292,107 @@ func (app *application) getPhoneReportsCountHandler(w http.ResponseWriter, r *ht
 	}
 
 	if err := app.jsonResponse(w, http.StatusOK, count); err != nil {
+		app.internalServerError(w, r, err)
+	}
+}
+
+// GetReports godoc
+//
+//	@Summary		Get user's reports
+//	@Description	Returns the current user's phone report, not-spam feedback, and total count for a given phone number
+//	@Tags			phoneReports
+//	@Accept			json
+//	@Produce		json
+//	@Param			phone	path	string	true	"Phone Number"
+//	@Success		200		{object}	MergedReportsResponse
+//	@Security		UserIDHeader
+//	@Router			/v1/phone-numbers/{phone}/reports [get]
+func (app *application) getReportsHandler(w http.ResponseWriter, r *http.Request) {
+	phone, err := app.getNormalizedPhoneFromPath(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	ctx := r.Context()
+	userID := getUserIdFromContext(r)
+
+	// Get current user's phone report
+	myReport, err := app.store.PhoneReports.GetByPhoneAndUser(ctx, phone, userID)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	// Get current user's not-spam feedback
+	myNotSpamFeedback, err := app.store.PhoneNotSpamFeedbacks.GetByPhoneAndUser(ctx, phone, userID)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	// Convert user's phone report to unified item if exists
+	var myReportItem *UnifiedReportItem
+	if myReport != nil {
+		annoyanceLevelIDStr := ""
+		if myReport.AnnoyanceLevelID != nil {
+			annoyanceLevelIDStr = myReport.AnnoyanceLevelID.String()
+		}
+
+		item := UnifiedReportItem{
+			ID:               myReport.ID.String(),
+			Type:             "phone_report",
+			Phone:            myReport.Phone,
+			UserID:           myReport.ReporterUserID.String(),
+			CreatedAt:        myReport.CreatedAt,
+			ReporterName:     myReport.ReporterName,
+			AnnoyanceLevelID: &annoyanceLevelIDStr,
+			SuggestName:      &myReport.SuggestName,
+			ReportType:       &myReport.ReportType,
+			Description:      &myReport.Description,
+		}
+		myReportItem = &item
+	}
+
+	// Convert user's not-spam feedback to unified item if exists
+	var myNotSpamItem *UnifiedReportItem
+	if myNotSpamFeedback != nil {
+		item := UnifiedReportItem{
+			ID:           myNotSpamFeedback.ID.String(),
+			Type:         "not_spam_feedback",
+			Phone:        myNotSpamFeedback.Phone,
+			UserID:       myNotSpamFeedback.UserID.String(),
+			CreatedAt:    myNotSpamFeedback.CreatedAt,
+			ReporterName: myNotSpamFeedback.ReporterName,
+			Reason:       &myNotSpamFeedback.Reason,
+			Description:  &myNotSpamFeedback.Description,
+		}
+		myNotSpamItem = &item
+	}
+
+	// Get total count
+	reportsCount, err := app.store.PhoneReports.GetCountByPhoneNumber(ctx, phone)
+	if err != nil {
+		app.logger.Errorw("error getting phone reports count", "error", err)
+		reportsCount = 0
+	}
+
+	// feedbackCount, err := app.store.PhoneNotSpamFeedbacks.GetCountByPhoneNumber(ctx, phone)
+	// if err != nil {
+	// 	app.logger.Errorw("error getting not-spam feedback count", "error", err)
+	// 	feedbackCount = 0
+	// }
+
+	totalCount := reportsCount // + feedbackCount
+
+	// Create merged response
+	mergedResponse := MergedReportsResponse{
+		Count:     totalCount,
+		MyReport:  myReportItem,
+		MyNotSpam: myNotSpamItem,
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, mergedResponse); err != nil {
 		app.internalServerError(w, r, err)
 	}
 }
