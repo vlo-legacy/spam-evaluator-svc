@@ -56,6 +56,7 @@ type Storage struct {
 		Create(context.Context, *PhoneNotSpamFeedback) error
 		GetByPhoneAndUser(ctx context.Context, phone string, userID uuid.UUID) (*PhoneNotSpamFeedback, error)
 		GetByPhoneNumber(ctx context.Context, phoneNumber string, pg PaginatedQuery) ([]PhoneNotSpamFeedback, Metadata, error)
+		GetCountByPhoneNumber(ctx context.Context, phone string) (int, error)
 	}
 	CategorizerProbability interface {
 		GetByWord(ctx context.Context, word string) (*CategorizerProbability, error)

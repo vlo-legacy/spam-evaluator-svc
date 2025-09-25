@@ -158,3 +158,22 @@ func (s *PhoneNotSpamFeedbackStore) GetByPhoneNumber(ctx context.Context, phone 
 	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 	return feedbacks, metadata, nil
 }
+
+func (s *PhoneNotSpamFeedbackStore) GetCountByPhoneNumber(ctx context.Context, phone string) (int, error) {
+	const query = `
+        SELECT COUNT(*)
+        FROM phone_not_spam_feedback
+        WHERE phone = $1
+    `
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	var count int
+	err := s.db.QueryRowContext(ctx, query, phone).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("query phone_not_spam_feedback count: %w", err)
+	}
+
+	return count, nil
+}

@@ -115,6 +115,8 @@ func (app *application) mount() http.Handler {
 				r.Post("/not-spam-feedback", app.WithActionLog("submitNotSpamFeedback")(app.submitNotSpamFeedbackHandler))
 				r.Get("/not-spam-feedback/me", (app.getMyNotSpamFeedbackHandler))
 				r.Get("/not-spam-feedback", (app.getNotSpamFeedbackHandler))
+
+				r.Get("/reports", (app.getReportsHandler))
 			})
 		})
 
