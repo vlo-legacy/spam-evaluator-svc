@@ -71,6 +71,15 @@ definitions:
       updatedScore:
         $ref: '#/definitions/store.PhoneSpamScore'
     type: object
+  main.MergedReportsResponse:
+    properties:
+      count:
+        type: integer
+      my_not_spam:
+        $ref: '#/definitions/main.UnifiedReportItem'
+      my_report:
+        $ref: '#/definitions/main.UnifiedReportItem'
+    type: object
   main.SubmitNotSpamFeedbackPayload:
     properties:
       description:
@@ -84,6 +93,34 @@ definitions:
         type: string
     required:
     - reason
+    type: object
+  main.UnifiedReportItem:
+    properties:
+      annoyance_level_id:
+        description: Phone report specific fields
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      phone:
+        type: string
+      reason:
+        description: Not-spam feedback specific fields
+        type: string
+      report_type:
+        type: string
+      reporter_name:
+        type: string
+      suggest_name:
+        type: string
+      type:
+        description: '"phone_report" or "not_spam_feedback"'
+        type: string
+      user_id:
+        type: string
     type: object
   main.UpdateSpamLabelPayload:
     properties:
@@ -562,7 +599,7 @@ paths:
       summary: Update spam label
       tags:
       - cms
-  /v1/cms/spam-label/{word}:
+  /v1/cms/spam-label/word/{word}:
     get:
       consumes:
       - application/json
@@ -776,6 +813,30 @@ paths:
       security:
       - UserIDHeader: []
       summary: Get current user's phone report
+      tags:
+      - phoneReports
+  /v1/phone-numbers/{phone}/reports:
+    get:
+      consumes:
+      - application/json
+      description: Returns the current user's phone report, not-spam feedback, and
+        total count for a given phone number
+      parameters:
+      - description: Phone Number
+        in: path
+        name: phone
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.MergedReportsResponse'
+      security:
+      - UserIDHeader: []
+      summary: Get user's reports
       tags:
       - phoneReports
   /v1/phone-numbers/{phone}/suggest-name-statistics:

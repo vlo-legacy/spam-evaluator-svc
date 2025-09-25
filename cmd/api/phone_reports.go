@@ -303,7 +303,7 @@ func (app *application) getPhoneReportsCountHandler(w http.ResponseWriter, r *ht
 //	@Tags			phoneReports
 //	@Accept			json
 //	@Produce		json
-//	@Param			phone	path	string	true	"Phone Number"
+//	@Param			phone	path		string	true	"Phone Number"
 //	@Success		200		{object}	MergedReportsResponse
 //	@Security		UserIDHeader
 //	@Router			/v1/phone-numbers/{phone}/reports [get]
