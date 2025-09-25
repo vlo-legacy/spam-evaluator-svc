@@ -436,6 +436,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/cms/spam-label/word/{word}": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a specific spam label by word (CMS - moderator only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get spam label by word",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Word to get spam label for",
+                        "name": "word",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.CategorizerProbability"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/cms/spam-label/{id}": {
             "put": {
                 "security": [
@@ -510,43 +547,6 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "No Content"
-                    }
-                }
-            }
-        },
-        "/v1/cms/spam-label/{word}": {
-            "get": {
-                "security": [
-                    {
-                        "UserIDHeader": []
-                    }
-                ],
-                "description": "Get a specific spam label by word (CMS - moderator only)",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "cms"
-                ],
-                "summary": "Get spam label by word",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Word to get spam label for",
-                        "name": "word",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/store.CategorizerProbability"
-                        }
                     }
                 }
             }
@@ -854,6 +854,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/phone-numbers/{phone}/reports": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Returns the current user's phone report, not-spam feedback, and total count for a given phone number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "phoneReports"
+                ],
+                "summary": "Get user's reports",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phone Number",
+                        "name": "phone",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/main.MergedReportsResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/phone-numbers/{phone}/suggest-name-statistics": {
             "get": {
                 "security": [
@@ -1048,6 +1085,20 @@ const docTemplate = `{
                 }
             }
         },
+        "main.MergedReportsResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "my_not_spam": {
+                    "$ref": "#/definitions/main.UnifiedReportItem"
+                },
+                "my_report": {
+                    "$ref": "#/definitions/main.UnifiedReportItem"
+                }
+            }
+        },
         "main.SubmitNotSpamFeedbackPayload": {
             "type": "object",
             "required": [
@@ -1065,6 +1116,47 @@ const docTemplate = `{
                         "legit_service",
                         "misunderstanding"
                     ]
+                }
+            }
+        },
+        "main.UnifiedReportItem": {
+            "type": "object",
+            "properties": {
+                "annoyance_level_id": {
+                    "description": "Phone report specific fields",
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "reason": {
+                    "description": "Not-spam feedback specific fields",
+                    "type": "string"
+                },
+                "report_type": {
+                    "type": "string"
+                },
+                "reporter_name": {
+                    "type": "string"
+                },
+                "suggest_name": {
+                    "type": "string"
+                },
+                "type": {
+                    "description": "\"phone_report\" or \"not_spam_feedback\"",
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
                 }
             }
         },
